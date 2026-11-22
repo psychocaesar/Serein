@@ -22,9 +22,9 @@
           "label": "Stress",
           "name": "Stress",
           "sessions": [
-            { "id": "s5", "title": "SOS Stress en 6 minutes", "duration": 6, "file": "SOS Stress en 6 minutes.mp3", "fileFem": null, "desc": "Couper la montée de stress, rapide et ciblé." },
+            { "id": "s5", "title": "SOS Stress en 6 minutes", "duration": 6, "file": "SOS Stress en 6 minutes.mp3", "fileFem": null, "desc": "Un temps court pour t'appuyer sur ton souffle quand le stress monte." },
             { "id": "s31", "title": "Lâcher prise sur l'urgence", "duration": 7, "file": "Lacher prise sur lurgence.mp3", "fileFem": null, "desc": "Sortir du mode urgence quand tout semble pressé." },
-            { "id": "s6", "title": "La cohérence cardiaque guidée", "duration": 5, "file": "Cohérence cardiaque 5 minutes.mp3", "fileFem": "Cohérence cardiaque 5 minutes.mp3", "desc": "Réguler le système nerveux en quelques respirations." },
+            { "id": "s6", "title": "La cohérence cardiaque guidée", "duration": 5, "file": "Cohérence cardiaque 5 minutes.mp3", "fileFem": "Cohérence cardiaque 5 minutes.mp3", "desc": "Respirer lentement : cinq secondes à l'inspiration, cinq à l'expiration." },
             { "id": "s29", "title": "Le corps qui tient le stress", "duration": 10, "file": "Le corps qui tient le stress.mp3", "fileFem": null, "desc": "Relâcher les tensions que le corps accumule sous pression." },
             { "id": "s26", "title": "Fin de journée - déposer le poids", "duration": 10, "file": "Fin de journee - deposer le poids.mp3", "fileFem": null, "desc": "Déposer la charge de la journée avant de passer à autre chose." }
           ]
@@ -33,7 +33,7 @@
           "label": "Colère",
           "name": "Colère",
           "sessions": [
-            { "id": "s37", "title": "SOS Colère - décharger sans exploser", "duration": 5, "file": "SOS Colère.mp3", "fileFem": null, "desc": "Faire redescendre la pression sans exploser ni ruminer." },
+            { "id": "s37", "title": "SOS Colère - décharger sans exploser", "duration": 5, "file": "SOS Colère.mp3", "fileFem": null, "desc": "Laisser retomber la colère, sans la ravaler ni la ressasser." },
             { "id": "s44", "title": "Traverser l'irritabilité", "duration": 9, "file": "Traverser l-irritabilité.mp3", "fileFem": null, "desc": "Accueillir l'agacement qui colle à la peau et le laisser passer." }
           ]
         },
@@ -47,9 +47,9 @@
         }
       ],
       "resources": [
-        { "name": "Mon soutien psy", "desc": "Consulter un·e psychologue remboursé·e par l'Assurance Maladie - sans avance de frais.", "url": "https://www.ameli.fr/assure/remboursements/rembourse/remboursement-seance-psychologue-mon-soutien-psy" },
+        { "name": "Mon soutien psy", "desc": "Jusqu'à 12 séances par an chez un·e psychologue partenaire, remboursées à 60 % par l'Assurance Maladie, le reste par ta complémentaire.", "url": "https://www.ameli.fr/assure/remboursements/rembourse/remboursement-seance-psychologue-mon-soutien-psy" },
         { "name": "Psycom", "desc": "Guide indépendant sur la santé mentale : comprendre, trouver de l'aide, orienter ses proches.", "url": "https://www.psycom.org" },
-        { "name": "3114 - Numéro national de prévention du suicide", "desc": "Disponible 24h/24, 7j/7. Des professionnels de santé à l'écoute en cas de crise.", "url": "https://3114.fr" }
+        { "name": "3114 - Numéro national de prévention du suicide", "desc": "Gratuit, 24h/24, 7j/7. Un professionnel du soin formé à la prévention du suicide te répond.", "url": "https://3114.fr" }
       ]
     },
     {
@@ -57,7 +57,7 @@
       "artwork": "assets/illustrations/player-03.jpg",
       "sessions": [
         { "id": "s7", "title": "Rituel de déconnexion", "duration": 10, "file": "Préparer le sommeil.mp3", "fileFem": null, "desc": "Couper le fil de la journée pour préparer la nuit." },
-        { "id": "s20", "title": "Relâcher le corps, couche après couche", "duration": 8, "file": "Relâcher le corps, couche après couche.mp3", "fileFem": null, "desc": "Une détente progressive pour glisser vers le sommeil." },
+        { "id": "s20", "title": "Relâcher le corps, couche après couche", "duration": 8, "file": "Relâcher le corps, couche après couche.mp3", "fileFem": null, "desc": "Relâcher le corps progressivement, sans chercher à t'endormir." },
         { "id": "s19", "title": "Sons & silence : laisser venir la nuit", "duration": 12, "file": "Sons & silence - endormissement profond.mp3", "fileFem": null, "desc": "Te laisser porter par les sons et le silence, sans chercher à dormir." },
         { "id": "s8", "title": "Réveils nocturnes : retrouver le calme", "duration": 18, "file": "Reveils nocturnes.mp3", "fileFem": "reveils nocturnes - retrouver le calme.mp3", "desc": "Quand la nuit se fragmente : accueillir l'éveil sans lutter contre lui." },
         { "id": "s21", "title": "Méditation du matin reposé", "duration": 10, "file": "Méditation du matin reposé.mp3", "fileFem": null, "desc": "Émerger en douceur et bien commencer la journée." }
@@ -68,19 +68,19 @@
       "artwork": "assets/illustrations/player-04.jpg",
       "sessions": [
         { "id": "s22", "title": "La respiration naturelle", "duration": 5, "file": "La respiration naturelle.mp3", "fileFem": null, "desc": "Redécouvrir ton souffle tel qu'il est, sans le forcer." },
-        { "id": "s9", "title": "Cohérence cardiaque 5 minutes", "duration": 5, "file": "Cohérence cardiaque 5 minutes.mp3", "fileFem": "Cohérence cardiaque 5 minutes.mp3", "desc": "5 minutes pour synchroniser souffle et rythme cardiaque." },
+        { "id": "s9", "title": "Cohérence cardiaque 5 minutes", "duration": 5, "file": "Cohérence cardiaque 5 minutes.mp3", "fileFem": "Cohérence cardiaque 5 minutes.mp3", "desc": "5 minutes de respiration lente, au rythme de la cohérence cardiaque." },
         { "id": "s10", "title": "Respiration 4-7-8 : calme profond", "duration": 6, "file": "Respiration 4-7-8 — Calme profond.mp3", "fileFem": null, "desc": "Inspirer 4 secondes, retenir 7, expirer 8 : un rythme lent pour t'appuyer sur ton souffle." },
-        { "id": "s23", "title": "Box breathing", "duration": 6, "file": "Box breathing.mp3", "fileFem": null, "desc": "La respiration carrée : retrouver stabilité et contrôle." }
+        { "id": "s23", "title": "Box breathing", "duration": 6, "file": "Box breathing.mp3", "fileFem": null, "desc": "La respiration carrée : quatre temps égaux pour poser ton attention sur le souffle." }
       ]
     },
     {
       "name": "Anxiété",
       "artwork": "assets/illustrations/player-05.jpg",
       "sessions": [
-        { "id": "s11", "title": "SOS Anxiété : ancrage immédiat", "duration": 5, "file": "SOS Anxiété ancrage immédiat.mp3", "fileFem": "SOS anxiété - ancrage immédiat.mp3", "desc": "Un ancrage immédiat quand l'anxiété monte d'un coup." },
+        { "id": "s11", "title": "SOS Anxiété : ancrage immédiat", "duration": 5, "file": "SOS Anxiété ancrage immédiat.mp3", "fileFem": "SOS anxiété - ancrage immédiat.mp3", "desc": "Un ancrage pour traverser une montée d'anxiété." },
         { "id": "s12", "title": "Accueillir l'anxiété sans la combattre", "duration": 10, "file": "Accueillir l'anxiété sans la combattre.mp3", "fileFem": "Accueillir l-anxiété sans la combattre.mp3", "desc": "Laisser passer la vague plutôt que lutter contre elle." },
-        { "id": "s13", "title": "Les sons autour de toi", "duration": 7, "file": "Les sons autour de toi.mp3", "fileFem": "Les sons autour de toi.mp3", "desc": "Recentrer l'attention par l'écoute pour apaiser le mental." },
-        { "id": "s14", "title": "La pensée qui tourne en boucle", "duration": 8, "file": "La pensée qui tourne en boucle.mp3", "fileFem": "La pensée qui tourne en boucle.mp3", "desc": "Désamorcer les ruminations qui alimentent l'inquiétude." },
+        { "id": "s13", "title": "Les sons autour de toi", "duration": 7, "file": "Les sons autour de toi.mp3", "fileFem": "Les sons autour de toi.mp3", "desc": "Recentrer l'attention sur les sons quand l'esprit s'emballe." },
+        { "id": "s14", "title": "La pensée qui tourne en boucle", "duration": 8, "file": "La pensée qui tourne en boucle.mp3", "fileFem": "La pensée qui tourne en boucle.mp3", "desc": "Observer les pensées qui tournent en boucle, sans t'y accrocher." },
         { "id": "s24", "title": "Mon corps face à la peur", "duration": 5, "file": "Mon corps face à la peur.mp3", "fileFem": "Mon corps face à la peur.mp3", "desc": "Apprivoiser les sensations physiques de la peur." },
         { "id": "s25", "title": "Technique 5-4-3-2-1 guidée", "duration": 5, "file": "Technique 5-4-3-2-1 guidée.mp3", "fileFem": "Technique 5 4 3 2 1.mp3", "desc": "Les 5 sens pour revenir au présent en cas de pic d'angoisse." }
       ]
@@ -93,7 +93,7 @@
         { "id": "s27", "title": "Pleine conscience de la tâche", "duration": 10, "file": "Pleine conscience de la tache.mp3", "fileFem": null, "desc": "Faire une seule chose à la fois, pleinement." },
         { "id": "s28", "title": "Concentration : maintenir le focus", "duration": 10, "file": "Concentration - maintenir le focus.mp3", "fileFem": null, "desc": "Entraîner l'attention à revenir quand elle s'échappe." },
         { "id": "s32", "title": "Clarté mentale - faire le vide", "duration": 9, "file": "Clarté mentale - faire le vide.mp3", "fileFem": null, "desc": "Faire le tri dans le brouillard mental pour y voir clair." },
-        { "id": "s33", "title": "Flow - entrer dans la zone", "duration": 10, "file": "Flow - entrer dans la zone.mp3", "fileFem": null, "desc": "Préparer les conditions de l'immersion totale." }
+        { "id": "s33", "title": "Flow - entrer dans la zone", "duration": 10, "file": "Flow - entrer dans la zone.mp3", "fileFem": null, "desc": "Préparer un moment de travail concentré." }
       ]
     }
   ],
@@ -138,12 +138,12 @@
       "artwork": "assets/illustrations/player-03.jpg",
       "days": [
         { "sessionId": "s2", "intro": "Cette semaine, on ne cherche pas à dormir : on apprend à relâcher la lutte avec la nuit. Aujourd'hui, pratique en journée, à un moment calme, sans rien attendre." },
-        { "sessionId": "s7", "intro": "En début de soirée, note d'abord ce qui te préoccupe et, pour chaque chose, la prochaine petite étape. Ce qui est sur le papier n'a plus besoin de tourner cette nuit." },
+        { "sessionId": "s7", "intro": "En début de soirée, note d'abord ce qui te préoccupe et, pour chaque chose, la prochaine petite étape. Ce qui est noté peut attendre demain : cette nuit, tu n'as pas à le résoudre." },
         { "sessionId": "s20", "intro": "Relâcher le corps, simplement. Si le sommeil vient, tant mieux ; sinon, tu auras quand même pris ce temps de repos." },
         { "sessionId": "s14", "intro": "Le soir, les pensées semblent plus lourdes et plus urgentes. On apprend à les regarder passer plutôt qu'à les résoudre." },
         { "sessionId": "s19", "intro": "Tu n'as rien à faire, pas même t'endormir. Laisse les sons venir à toi, et reviens à eux quand ton esprit s'échappe." },
-        { "sessionId": "s8", "intro": "Se réveiller la nuit est normal. Si tu t'agites et que ça dure, tu as le droit de te lever un moment, puis de revenir quand le sommeil se fait sentir." },
-        { "sessionId": "s21", "intro": "Quelle qu'ait été ta nuit, lève-toi à peu près à la même heure et va chercher la lumière du jour : c'est le matin que se prépare la nuit suivante." }
+        { "sessionId": "s8", "intro": "Se réveiller la nuit n'a rien d'un échec. Si tu t'agites et que ça dure, tu as le droit de te lever un moment, puis de revenir quand le sommeil se fait sentir." },
+        { "sessionId": "s21", "intro": "Quelle qu'ait été ta nuit, lève-toi à peu près à la même heure et va chercher la lumière du jour." }
       ]
     }
   ]

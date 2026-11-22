@@ -36,8 +36,12 @@ test('chaque fiche de parcours a une section Sources', () => {
   }
 });
 
+// Tout article qui cite une source (fiches de parcours et articles généraux).
+const SOURCES = Object.keys(ARTICLES).filter(s => /\[\d+\]/.test(ARTICLES[s].md));
+
 test('chaque renvoi pointe vers une source, chaque source est citée', () => {
-  for (const slug of FICHES) {
+  assert.ok(SOURCES.length >= 12, 'articles sourcés introuvables');
+  for (const slug of SOURCES) {
     const { listees, citees } = analyser(ARTICLES[slug].md);
     const liste = new Set(listees);
     listees.forEach((n, i) => assert.strictEqual(n, i + 1, `${slug} : sources mal numérotées`));
@@ -47,7 +51,7 @@ test('chaque renvoi pointe vers une source, chaque source est citée', () => {
 });
 
 test('chaque source est identifiable (DOI, recommandation ou ouvrage paginé)', () => {
-  for (const slug of FICHES) {
+  for (const slug of SOURCES) {
     const { sources } = analyser(ARTICLES[slug].md);
     for (const ligne of sources.split('\n').filter(l => /^\d+\. /.test(l))) {
       assert.match(ligne, /doi\.org\/|nice\.org\.uk|has-sante\.fr|p\. \d+/, `${slug} : source sans référence vérifiable : ${ligne}`);
@@ -80,7 +84,7 @@ test('aucune formulation retirée faute de source ne revient', () => {
     /véritable apaisement/i,
     /systématiquement associé/i,
   ];
-  const textes = FICHES.map(s => [s, ARTICLES[s].md]);
+  const textes = Object.keys(ARTICLES).map(s => [s, ARTICLES[s].md]);
   for (const [slug, md] of textes) {
     for (const re of RETIREES) assert.doesNotMatch(md, re, `${slug} : formulation retirée faute de source (${re})`);
   }
@@ -93,4 +97,35 @@ test('descriptions de séances : ni promesse de rendormir, ni « technique recon
     assert.doesNotMatch(d, /\b(te |se |vous )?rendormir\b/i, `promesse d'endormissement : « ${d} »`);
     assert.doesNotMatch(d, /technique reconnue/i, `allégation non sourcée : « ${d} »`);
   }
+});
+
+test('textes courts (guide, descriptions, FAQ, stores) : pas d\'effet promis sans source', () => {
+  const app = fs.readFileSync(path.join(PWA_DIR, 'app.js'), 'utf8');
+  const raisons = [...app.matchAll(/reason: (["'])(.*?)\1/g)].map(m => m[2]);
+  const cat = fs.readFileSync(path.join(PWA_DIR, 'assets', 'sessions.json'), 'utf8');
+  const descs = [...cat.matchAll(/"(?:desc|intro|note)": "([^"]*)"/g)].map(m => m[1]);
+  const html = fs.readFileSync(path.join(PWA_DIR, 'index.html'), 'utf8');
+  const META = path.join(__dirname, '..', 'fastlane', 'metadata');
+  const stores = ['fr-FR/description.txt', 'fr-FR/promotional_text.txt', 'android/fr-FR/full_description.txt', 'android/fr-FR/short_description.txt']
+    .map(f => fs.readFileSync(path.join(META, f), 'utf8'));
+  const INTERDITS = [
+    [/régul\w* le système nerveux/i, 'effet non démontré en « quelques respirations »'],
+    [/couper (la montée de )?(le )?(stress|mental|tension)/i, 'promesse de « couper » le stress (comportement de sécurité)'],
+    [/décharg/i, 'se « décharger » entretient la colère (Bushman 2002)'],
+    [/immédia|instantan/i, 'effet immédiat promis'],
+    [/synchronis/i, 'synchronisation non démontrée'],
+    [/immersion totale|concentration profonde/i, 'promesse non sourcée'],
+    [/glisser vers le sommeil|te rendormir quand/i, "promesse d'endormissement"],
+    [/plus efficace qu'une longue séance/i, 'comparaison non sourcée'],
+  ];
+  for (const t of [...raisons, ...descs]) {
+    for (const [re, pourquoi] of INTERDITS) assert.doesNotMatch(t, re, `« ${t} » : ${pourquoi}`);
+  }
+  assert.doesNotMatch(html, /plus efficace qu'une longue séance/i, 'FAQ : comparaison non sourcée');
+  // Titre professionnel : celui qui est documenté partout ailleurs (formé aux TCC)
+  for (const t of [html, ...stores]) assert.doesNotMatch(t, /psychologue spécialisé/i, '« spécialisé » : écrire « formé aux TCC »');
+  // Les dons collectent un e-mail : « sans collecte de données » est faux
+  for (const t of stores) assert.doesNotMatch(t, /sans collecte de données/i, 'les dons collectent un e-mail');
+  // Mon soutien psy : on paie la séance puis on est remboursé (tiers payant seulement dans certains cas)
+  assert.doesNotMatch(cat, /sans avance de frais/i, 'Mon soutien psy : avance de frais dans le cas général (ameli.fr)');
 });

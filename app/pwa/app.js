@@ -2448,133 +2448,149 @@ const ARTICLES = {
   'pleine-conscience': {
     title: 'La pleine conscience, en quelques respirations',
     meta: 'Les bases · 4 min de lecture',
-    md: `La pleine conscience n'est ni une évasion, ni une technique de relaxation mystique. En psychologie, elle se définit simplement comme le fait de porter son attention, de manière intentionnelle et sans jugement, sur l'instant présent.
+    md: `La pleine conscience n'est ni une évasion, ni une technique de relaxation mystique. En psychologie, on la définit comme le fait de porter son attention sur l'instant présent, de manière intentionnelle, avec une attitude de curiosité et d'ouverture plutôt que de jugement [1].
 
-La majeure partie de notre temps est passée en "pilote automatique". L'esprit vagabonde : il anticipe les problèmes de demain ou rumine les événements d'hier. La pleine conscience permet de ramener l'attention sur l'ici et maintenant, rompant ainsi ce cycle de vagabondage mental.
+Notre esprit passe près de la moitié du temps à penser à autre chose qu'à ce que l'on fait : il anticipe demain ou revient sur hier [2]. La pleine conscience propose de remarquer ces moments et de ramener l'attention ici et maintenant.
 
 ### Comment ça fonctionne ?
 
-En termes cognitifs, méditer est un entraînement de l'attention. Il s'agit de choisir un point d'ancrage (comme la respiration) et d'y maintenir sa concentration.
+Méditer est un entraînement de l'attention : on choisit un point d'ancrage, comme la respiration, et on y dirige volontairement son attention [3].
 
 Le processus se déroule toujours en trois étapes :
 
-1. **L'ancrage :** L'attention est posée sur le souffle.
+1. **L'ancrage :** l'attention est posée sur le souffle.
+2. **La distraction :** naturellement, l'esprit s'évade vers une pensée, un souvenir ou un son.
+3. **Le retour :** on remarque cette distraction et on choisit, délibérément, de ramener l'attention sur l'ancrage.
 
-2. **La distraction :** Naturellement, l'esprit s'évade vers une pensée, un souvenir ou un son.
-
-3. **Le retour :** On prend conscience de cette distraction et on choisit, délibérément, de ramener l'attention sur l'ancrage.
-
-C'est précisément ce mouvement de retour qui constitue la musculation de l'esprit. Chaque fois que l'on ramène son attention, on renforce les circuits neuronaux liés à la régulation émotionnelle et à la concentration.
+C'est ce mouvement de retour qui constitue l'exercice. Sur des tests objectifs de l'attention, les études trouvent des effets faibles mais réels de cet entraînement, d'autant plus nets que les séances sont nombreuses [4].
 
 ### L'exercice de base
 
-Pour commencer, il n'est pas nécessaire de s'isoler pendant des heures. Une minute suffit. Laisse ta respiration suivre son rythme naturel. Observe l'air entrer et sortir. Si une pensée surgit, note simplement sa présence, puis reviens à la sensation physique de l'air. C'est le premier pas vers une meilleure flexibilité psychologique.`
+Pour commencer, pas besoin de t'isoler pendant des heures : une minute suffit pour essayer. Laisse ta respiration suivre son rythme naturel. Observe l'air entrer et sortir. Si une pensée surgit, note simplement sa présence, puis reviens à la sensation de l'air. C'est un premier pas.
+
+### Sources
+1. Bishop, S. R. et al. (2004). Mindfulness: a proposed operational definition. Clinical Psychology: Science and Practice. doi.org/10.1093/clipsy.bph077
+2. Killingsworth, M. A. & Gilbert, D. T. (2010). A wandering mind is an unhappy mind. Science. doi.org/10.1126/science.1192439
+3. Lutz, A. et al. (2008). Attention regulation and monitoring in meditation. Trends in Cognitive Sciences. doi.org/10.1016/j.tics.2008.01.005
+4. Verhaeghen, P. (2021). Mindfulness as attention training: meta-analyses on the links between attention performance and mindfulness interventions, long-term meditation practice, and trait mindfulness. Mindfulness. doi.org/10.1007/s12671-020-01532-1`
   },
 
   'pourquoi-mediter': {
     title: 'Pourquoi méditer ?',
     meta: 'L\'essentiel en 3 minutes',
-    md: `Les bénéfices de la méditation de pleine conscience font aujourd'hui l'objet d'un large consensus scientifique. Loin d'être une solution miracle qui effacerait les problèmes, elle agit comme un régulateur du système nerveux et cognitif.
+    md: `La méditation de pleine conscience est étudiée en psychologie depuis le début des années 1980 [1]. Ses effets sont réels, mais modérés : ce n'est pas une solution miracle qui effacerait les problèmes [2].
 
-### Développer la flexibilité psychologique
+### Prendre du recul sur ses réactions
 
-Face à un événement stressant, notre cerveau a tendance à réagir de manière automatique et impulsive. La méditation permet de créer un espace entre le stimulus (ce qui se passe) et la réponse (comment on réagit). Cette capacité à faire une pause permet de choisir une action adaptée plutôt que de subir une réaction automatique.
+Face à un événement stressant, on réagit souvent de façon automatique. La pleine conscience vise à laisser un espace pour remarquer ce qui se passe avant d'y répondre, et pouvoir choisir une action qui compte pour toi plutôt que de subir une réaction automatique. C'est ce que l'ACT appelle la flexibilité psychologique [3].
 
 ### Réduire la rumination
 
-Les TCC montrent que la souffrance psychologique est souvent maintenue par la rumination (le fait de tourner en boucle sur des pensées négatives). Méditer entraîne l'esprit à observer ces pensées comme de simples événements mentaux passagers, et non comme des vérités absolues. On apprend ainsi à désamorcer les spirales de stress.
+La rumination, le fait de tourner en boucle sur ses difficultés, prédit l'apparition d'épisodes dépressifs et de symptômes anxieux [4]. Méditer entraîne à observer ces pensées comme des événements mentaux passagers, plutôt que comme des vérités [3]. Dans la dépression, les interventions fondées sur la pleine conscience réduisent la rumination de façon modérée [5].
 
-### Les effets sur le corps et l'esprit
+### Ce que montrent les études
 
-Une pratique régulière démontre plusieurs effets mesurables :
+- **Anxiété et humeur :** les programmes de pleine conscience ont un effet modéré sur l'anxiété et la dépression [2], et la MBCT réduit d'environ 30 % le risque de rechute dépressive [6].
+- **Stress :** les preuves d'un effet sur le stress ressenti sont plus faibles [2].
+- **Attention :** les effets sont faibles mais réels sur certaines composantes, comme le contrôle exécutif et l'attention soutenue [7, 8].
 
-- **Baisse de la réactivité au stress :** Diminution de l'activation de l'amygdale (la zone du cerveau gérant la peur).
+Ces programmes ne se sont pas montrés supérieurs aux autres traitements actifs [2] : la méditation est un appui, pas un substitut à un accompagnement quand on va mal.
 
-- **Meilleure régulation émotionnelle :** Capacité accrue à traverser les émotions inconfortables sans s'y noyer.
+Méditer, c'est s'exercer sur un coussin à ce que l'on voudrait pouvoir faire au quotidien : remarquer, puis choisir sa réponse.
 
-- **Amélioration de la concentration :** L'entraînement de l'attention limite la fatigue mentale liée au multitâche.
-
-Méditer, c'est finalement s'entraîner sur un coussin à développer des compétences que l'on utilisera ensuite dans la vie de tous les jours.`
+### Sources
+1. Kabat-Zinn, J. (1982). An outpatient program in behavioral medicine for chronic pain patients based on the practice of mindfulness meditation. General Hospital Psychiatry. doi.org/10.1016/0163-8343(82)90026-3
+2. Goyal, M. et al. (2014). Meditation programs for psychological stress and well-being: a systematic review and meta-analysis. JAMA Internal Medicine. doi.org/10.1001/jamainternmed.2013.13018
+3. Hayes, S. C. et al. (2006). Acceptance and Commitment Therapy: model, processes and outcomes. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2005.06.006
+4. Nolen-Hoeksema, S. (2000). The role of rumination in depressive disorders and mixed anxiety/depressive symptoms. Journal of Abnormal Psychology. doi.org/10.1037/0021-843x.109.3.504
+5. Perestelo-Pérez, L. et al. (2017). Mindfulness-based interventions for the treatment of depressive rumination: systematic review and meta-analysis. International Journal of Clinical and Health Psychology. doi.org/10.1016/j.ijchp.2017.07.004
+6. Kuyken, W. et al. (2016). Efficacy of mindfulness-based cognitive therapy in prevention of depressive relapse: an individual patient data meta-analysis. JAMA Psychiatry. doi.org/10.1001/jamapsychiatry.2016.0076
+7. Verhaeghen, P. (2021). Mindfulness as attention training: meta-analyses on the links between attention performance and mindfulness interventions, long-term meditation practice, and trait mindfulness. Mindfulness. doi.org/10.1007/s12671-020-01532-1
+8. Sumantry, D. & Stewart, K. E. (2021). Meditation, mindfulness, and attention: a meta-analysis. Mindfulness. doi.org/10.1007/s12671-021-01593-w`
   },
 
   'posture': {
     title: 'Trouver sa posture',
     meta: 'Assis, allongé, en marchant · 2 min de lecture',
-    md: `L'image de la personne méditant en position du lotus, d'une souplesse absolue, est un mythe tenace. En réalité, la posture physique sert un seul objectif : soutenir l'état mental. Le corps et l'esprit étant liés, une posture adéquate favorise la clarté et l'attention.
+    md: `L'image de la personne méditant en position du lotus, d'une souplesse absolue, n'a rien d'une obligation. La posture sert un seul objectif : te permettre de rester attentif sans être gêné par ton corps.
 
 ### Le principe : l'équilibre entre détente et vigilance
 
-Une bonne posture de méditation repose sur un équilibre subtil. Si le corps est trop relâché (par exemple, allongé dans un lit), le cerveau associe cette position au sommeil, favorisant la somnolence. À l'inverse, si le corps est trop rigide, la douleur et la tension deviennent des distractions majeures.
+Une bonne posture cherche un équilibre. Si tu remarques que tu t'assoupis allongé, essaie plutôt assis. À l'inverse, une posture trop rigide finit par tirer, et la gêne devient une distraction.
 
-L'objectif est de trouver une position digne, droite et alerte, sans effort excessif.
+L'objectif est de trouver une position droite et alerte, sans effort excessif.
 
 ### Les points de repère pour s'installer
 
-Que l'on choisisse une chaise, un coussin ou un banc de méditation, quelques principes ergonomiques s'appliquent :
+Que tu choisisses une chaise, un coussin ou un banc de méditation, quelques repères aident :
 
-- **L'ancrage :** Les pieds sont bien à plat sur le sol (ou les genoux reposent sur le coussin), offrant une base stable.
+- **L'ancrage :** les pieds bien à plat sur le sol (ou les genoux posés sur le coussin), pour une base stable.
+- **Le dos droit :** la colonne s'érige naturellement, en respectant sa courbure. Imagine un fil invisible qui tire doucement le sommet du crâne vers le plafond.
+- **Les épaules relâchées :** elles s'abaissent, loin des oreilles.
+- **Les mains au repos :** simplement posées sur les cuisses ou réunies au centre.
 
-- **Le dos droit :** La colonne vertébrale s'érige naturellement, respectant sa courbure. Imagine un fil invisible qui tire doucement le sommet du crâne vers le plafond.
-
-- **Les épaules relâchées :** Elles s'abaissent loin des oreilles, libérant la cage thoracique pour faciliter la respiration.
-
-- **Les mains au repos :** Simplement posées à plat sur les cuisses ou réunies au centre des genoux.
-
-L'immobilité n'est pas une règle absolue. Si une douleur aiguë apparaît, l'ajustement de la posture, fait en pleine conscience, fait partie intégrante de la pratique.`
+L'immobilité n'est pas une règle absolue. Si une douleur apparaît, ajuster ta posture, en le faisant en pleine conscience, fait partie de la pratique.`
   },
 
   'pensees': {
     title: 'Que faire des pensées ?',
     meta: 'Les laisser passer · 3 min de lecture',
-    md: `C'est l'idée reçue la plus fréquente et la plus décourageante : "Je n'arrive pas à méditer, je n'arrive pas à faire le vide dans ma tête."
+    md: `« Je n'arrive pas à méditer, je n'arrive pas à faire le vide dans ma tête. » Si tu t'es déjà dit ça, tu n'es pas en échec : faire le vide n'est pas l'objectif.
 
-Soyons clairs : le cerveau est conçu pour produire des pensées. Essayer d'arrêter de penser est aussi impossible que d'essayer d'arrêter son cœur de battre par la seule force de la volonté. L'objectif de la pleine conscience n'est pas de supprimer les pensées, mais de changer la relation que l'on entretient avec elles.
+L'esprit vagabonde près de la moitié du temps [1], et chercher à chasser une pensée la fait souvent revenir davantage [2]. L'objectif de la pleine conscience n'est pas de supprimer les pensées, mais de changer la relation que l'on entretient avec elles [3].
 
 ### La défusion cognitive : tu n'es pas tes pensées
 
-En TCC, on utilise le concept de "défusion cognitive". Habituellement, nous sommes "fusionnés" avec nos pensées : si l'esprit dit "je n'y arriverai pas", on le croit immédiatement.
+En ACT (thérapie d'acceptation et d'engagement), on parle de défusion cognitive [3]. D'habitude, nous sommes « fusionnés » avec nos pensées : si l'esprit dit « je n'y arriverai pas », on le croit aussitôt.
 
-La méditation permet de faire un pas de recul. Elle nous apprend à regarder **nos** pensées, plutôt qu'à regarder le monde **à travers** nos pensées. Une pensée devient un simple événement mental, comme un son ou une sensation physique. Elle apparaît, existe un instant, puis disparaît, si on ne l'alimente pas.
+La méditation permet de faire un pas de recul : regarder **nos** pensées, plutôt que de regarder le monde **à travers** elles. Une pensée devient un événement mental, comme un son ou une sensation. Dans des études expérimentales, une technique de défusion a réduit l'inconfort et la crédibilité de pensées négatives [4].
 
 ### La technique de l'étiquetage
 
-Quand une pensée surgit pendant la pratique et détourne l'attention, voici l'approche à adopter :
+Quand une pensée surgit pendant la pratique et détourne ton attention :
 
-1. **L'accueillir :** Ne lutte pas contre la distraction. Remarque simplement que l'esprit s'est égaré.
+1. **L'accueillir :** ne lutte pas contre la distraction. Remarque simplement que l'esprit s'est égaré.
+2. **L'étiqueter :** pose un mot neutre sur ce qui t'a distrait (« pensée », « souvenir », « planification »). Le but est de remarquer ce qui se passe, sans t'y perdre.
+3. **Laisser passer :** ramène doucement ton attention vers ton point d'ancrage (la respiration ou le corps).
 
-2. **L'étiqueter :** Pose un mot mental neutre sur ce qui t'a distrait ("pensée", "souvenir", "planification"). Cela crée instantanément une distance.
+Le succès de la méditation ne se mesure pas à l'absence de pensées, mais au fait de s'en rendre compte pour revenir à l'instant présent.
 
-3. **Laisser passer :** Ramène doucement, mais fermement, ton attention vers ton point d'ancrage (la respiration ou le corps).
-
-Le succès de la méditation ne se mesure pas à l'absence de pensées, mais à la capacité de s'en rendre compte de plus en plus vite pour revenir à l'instant présent.`
+### Sources
+1. Killingsworth, M. A. & Gilbert, D. T. (2010). A wandering mind is an unhappy mind. Science. doi.org/10.1126/science.1192439
+2. Wegner, D. M. et al. (1987). Paradoxical effects of thought suppression. Journal of Personality and Social Psychology. doi.org/10.1037/0022-3514.53.1.5
+3. Hayes, S. C. et al. (2006). Acceptance and Commitment Therapy: model, processes and outcomes. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2005.06.006
+4. Masuda, A. et al. (2004). Cognitive defusion and self-relevant negative thoughts. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2003.10.008`
   },
 
   'quotidien': {
     title: 'Méditer au quotidien',
     meta: 'Créer une habitude douce · 2 min de lecture',
-    md: `Intégrer la méditation dans une vie déjà bien remplie peut sembler complexe. Pourtant, les sciences du comportement sont formelles : la régularité prime de loin sur la durée. Il est psychologiquement et neurologiquement plus efficace de méditer 5 minutes par jour que 45 minutes une fois par mois.
+    md: `Intégrer la méditation dans une vie déjà bien remplie peut sembler compliqué. Pour installer une habitude, mieux vaut miser sur la répétition que sur la durée : un comportement répété chaque jour dans un même contexte devient peu à peu automatique [1]. En méditation, les effets mesurés sur l'attention augmentent d'ailleurs avec le nombre de séances [2].
 
 ### Créer une micro-habitude
 
-Pour qu'un nouveau comportement s'installe, il doit être facile à déclencher. L'astuce consiste à associer la méditation à une habitude déjà existante.
+L'astuce consiste à associer la méditation à un moment qui existe déjà dans ta journée, toujours le même [1]. Décider à l'avance quand et où tu vas pratiquer aide aussi à passer à l'action [3] :
 
-- Méditer 3 minutes juste après s'être brossé les dents.
+- Méditer 3 minutes juste après t'être brossé les dents.
+- Lancer une séance courte une fois installé·e dans les transports.
+- T'accorder 5 minutes de respiration avant d'allumer l'ordinateur au travail.
 
-- Lancer une séance courte une fois installé dans les transports en commun.
-
-- S'accorder 5 minutes de respiration avant de démarrer l'ordinateur au travail.
+Cela prend du temps, de quelques semaines à plusieurs mois selon les personnes. Et si tu rates un jour, ce n'est pas grave : manquer une occasion ne compromet pas l'installation de l'habitude [1].
 
 ### La pratique informelle
 
-La pleine conscience ne se limite pas aux séances formelles, les yeux fermés. Elle peut s'inviter dans les gestes les plus banals. La pratique informelle consiste à porter une attention totale à une action habituelle :
+La pleine conscience ne se limite pas aux séances formelles, les yeux fermés. La pratique informelle consiste à porter toute ton attention à une action habituelle :
 
-- **Prendre une douche :** Se concentrer uniquement sur la température de l'eau, le bruit des gouttes et l'odeur du savon, au lieu de planifier sa journée.
+- **Prendre une douche :** la température de l'eau, le bruit des gouttes, l'odeur du savon, au lieu de planifier ta journée.
+- **Marcher :** le contact des pieds avec le sol à chaque pas.
+- **Écouter :** être pleinement présent·e dans une conversation, sans préparer ta prochaine réponse.
 
-- **Marcher :** Sentir le contact des pieds avec le sol à chaque pas.
+Chaque instant de la journée offre une occasion de t'entraîner. Même un jour sans motivation, t'asseoir et prendre trois respirations conscientes, c'est déjà pratiquer.
 
-- **Écouter :** Être pleinement présent lors d'une conversation, sans préparer mentalement sa prochaine réponse.
-
-Chaque instant de la journée offre une opportunité de s'entraîner. Même en cas de baisse de motivation, s'asseoir et ne prendre que trois grandes respirations conscientes est déjà une victoire sur le pilote automatique.`
+### Sources
+1. Lally, P. et al. (2010). How are habits formed: modelling habit formation in the real world. European Journal of Social Psychology. doi.org/10.1002/ejsp.674
+2. Verhaeghen, P. (2021). Mindfulness as attention training: meta-analyses on the links between attention performance and mindfulness interventions, long-term meditation practice, and trait mindfulness. Mindfulness. doi.org/10.1007/s12671-020-01532-1
+3. Gollwitzer, P. M. & Sheeran, P. (2006). Implementation intentions and goal achievement: a meta-analysis of effects and processes. Advances in Experimental Social Psychology. doi.org/10.1016/s0065-2601(06)38002-1`
   },
 
   // ── Fiches de psychoéducation, une par parcours (voir PARCOURS_ARTICLES) ──
@@ -3338,14 +3354,14 @@ function confirmResetProgress() {
 const GUIDE_MAP = {
   'stress': {
     'court': {
-      'corps':   { main: { id: 's6', reason: "Régule le système nerveux en quelques respirations" }, alts: [{ id: 's5', reason: 'Court et ciblé pour couper la tension physique' }] },
-      'tete':    { main: { id: 's5', reason: "Rapide et ciblé pour couper le mental net" }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] },
-      'default': { main: { id: 's5', reason: 'Rapide et ciblé pour couper le stress net' }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] }
+      'corps':   { main: { id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, alts: [{ id: 's5', reason: 'Un temps court pour relâcher les tensions du corps' }] },
+      'tete':    { main: { id: 's5', reason: 'Un temps court pour revenir au souffle quand ça tourne' }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] },
+      'default': { main: { id: 's5', reason: "Un temps court pour t'appuyer sur ton souffle" }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] }
     },
     'moyen': {
-      'corps':   { main: { id: 's4', reason: "Relâche les tensions physiques stockées dans le corps" }, alts: [{ id: 's6', reason: "Régule le système nerveux rapidement" }, { id: 's29', reason: "Travaille directement sur les tensions corporelles du stress" }] },
-      'tete':    { main: { id: 's6', reason: 'Régule le système nerveux en quelques minutes' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence mental" }] },
-      'default': { main: { id: 's6', reason: 'Régule le système nerveux en quelques minutes' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence" }] }
+      'corps':   { main: { id: 's4', reason: "Relâcher les tensions du corps" }, alts: [{ id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, { id: 's29', reason: "Porter attention aux tensions que le stress laisse dans le corps" }] },
+      'tete':    { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence mental" }] },
+      'default': { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence" }] }
     }
   },
   'anxiete': {
@@ -3377,7 +3393,7 @@ const GUIDE_MAP = {
   },
   'fatigue': {
     'court': { 'default': { main: { id: 's16', reason: 'Court et doux pour recharger sans effort' }, alts: [{ id: 's1', reason: 'Idéal pour une première pause dans la journée' }] } },
-    'moyen': { 'default': { main: { id: 's17', reason: 'Pour se recharger en douceur sans se juger' }, alts: [{ id: 's4', reason: 'Relâche les tensions physiques accumulées' }, { id: 's45', reason: "Quand la fatigue vient d'une perte d'élan intérieur" }] } }
+    'moyen': { 'default': { main: { id: 's17', reason: 'Pour se recharger en douceur sans se juger' }, alts: [{ id: 's4', reason: 'Relâcher les tensions du corps' }, { id: 's45', reason: "Quand la fatigue vient d'une perte d'élan intérieur" }] } }
   },
   'brouillard': {
     'court': { 'default': { main: { id: 's2', reason: "Parfois s'arrêter suffit à y voir plus clair" }, alts: [{ id: 's16', reason: "Pour sortir du flou en se recentrant sur le souffle" }] } },
@@ -3385,11 +3401,11 @@ const GUIDE_MAP = {
   },
   'concentration': {
     'court': { 'default': { main: { id: 's16', reason: "Un ancrage court pour te mettre en route" }, alts: [{ id: 's23', reason: "La respiration au carré pour rassembler l'attention" }] } },
-    'moyen': { 'default': { main: { id: 's15', reason: "Clarifier l'esprit avant de te lancer" }, alts: [{ id: 's28', reason: "Entraîner l'attention à revenir quand elle s'échappe" }, { id: 's27', reason: "Faire une seule chose à la fois, pleinement" }, { id: 's33', reason: "Pour atteindre un état de concentration profonde" }] } }
+    'moyen': { 'default': { main: { id: 's15', reason: "Clarifier l'esprit avant de te lancer" }, alts: [{ id: 's28', reason: "Entraîner l'attention à revenir quand elle s'échappe" }, { id: 's27', reason: "Faire une seule chose à la fois, pleinement" }, { id: 's33', reason: "Préparer un moment de travail concentré" }] } }
   },
   'colere': {
-    'court': { 'default': { main: { id: 's37', reason: "Décharger l'énergie de la colère immédiatement, sans l'alimenter" }, alts: [{ id: 's9', reason: "Un rythme de souffle régulier pour laisser redescendre la pression" }] } },
-    'moyen': { 'default': { main: { id: 's44', reason: "Pour traverser l'irritation et revenir au calme" }, alts: [{ id: 's37', reason: "Pour une décharge rapide si la colère remonte" }, { id: 's26', reason: "Déposer la tension et la colère accumulées sur la journée" }] } }
+    'court': { 'default': { main: { id: 's37', reason: "Laisser retomber la colère, sans la ravaler ni la ressasser" }, alts: [{ id: 's9', reason: "Un rythme de souffle régulier pour laisser redescendre la pression" }] } },
+    'moyen': { 'default': { main: { id: 's44', reason: "Pour traverser l'irritation et revenir au calme" }, alts: [{ id: 's37', reason: "Laisser retomber la colère, sans la ressasser" }, { id: 's26', reason: "Déposer la tension et la colère accumulées sur la journée" }] } }
   },
   'tristesse': {
     'court': { 'default': { main: { id: 's17', reason: "Pour s'accompagner avec douceur dans les moments durs" }, alts: [{ id: 's22', reason: "Juste respirer, sans rien avoir à réparer" }] } },

@@ -83,7 +83,9 @@ test('tactile : aucun effet de survol qui déplace un élément hors souris', ()
 // l'espace disponible » était passé inaperçu dans une alerte de app.js).
 const MOTS_EN_EZ_ADMIS = new Set(['chez', 'assez', 'nez', 'rez', 'translatez']);
 function vouvoiement(texte) {
-  const t = texte.replace(/rendez-vous/gi, '').replace(/translateZ/g, '');
+  // Les listes « Sources » des fiches sont des références bibliographiques
+  // (noms d'auteurs comme Pérez, titres en anglais) : hors du champ de la règle.
+  const t = texte.replace(/### Sources\n[\s\S]*$/, '').replace(/rendez-vous/gi, '').replace(/translateZ/g, '');
   const m = t.match(/[^.\n]{0,40}\b(vous|votre|vos)\b[^.\n]{0,20}/i)
     || [...t.matchAll(/[^.\n]{0,40}\b([a-zà-ÿ]{2,}ez)\b[^.\n]{0,20}/gi)].find(x => !MOTS_EN_EZ_ADMIS.has(x[1].toLowerCase()));
   return m ? m[0].trim() : null;
@@ -101,6 +103,8 @@ test('le détecteur de vouvoiement attrape bien les cas fautifs', () => {
   assert.ok(vouvoiement("Vérifiez l'espace disponible."));
   assert.ok(vouvoiement('Merci pour votre don'));
   assert.strictEqual(vouvoiement("Vérifie l'espace, chez toi, assez vite. Rendez-vous demain."), null);
+  assert.strictEqual(vouvoiement('Reviens au souffle.\n\n### Sources\n1. Perestelo-Pérez, L. (2017).'), null);
+  assert.ok(vouvoiement('Revenez au souffle.\n\n### Sources\n1. Perestelo-Pérez, L. (2017).'));
   assert.deepStrictEqual(chainesDeTexte("alert('Erreur. Vérifiez ceci.'); // Notez bien\nconst a = 'id';"), ['Erreur. Vérifiez ceci.']);
 });
 
