@@ -2393,13 +2393,21 @@ function showGuideView(view) {
 }
 
 // ── ARTICLES ──
+// Renvois aux sources des fiches : « [2] » ou « [2, 3] » → exposant ; les
+// DOI et les deux recommandations citées (NICE, HAS) deviennent des liens.
+const REF_RE = /\s?\[(\d+(?:,\s*\d+)*)\]/g;
+const LIEN_EXT = 'target="_blank" rel="noopener noreferrer"';
 function mdInline(t) {
-  return t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  return t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(REF_RE, '<sup class="ref">$1</sup>')
+    .replace(/doi\.org\/(\S+?)(?=\.?(?:\s|$))/g, `<a href="https://doi.org/$1" ${LIEN_EXT}>doi.org/$1</a>`)
+    .replace('nice.org.uk/guidance/cg113', `<a href="https://www.nice.org.uk/guidance/cg113" ${LIEN_EXT}>nice.org.uk/guidance/cg113</a>`)
+    .replace('fiche mémo. has-sante.fr', `fiche mémo. <a href="https://www.has-sante.fr/jcms/c_2769318/fr/reperage-et-prise-en-charge-cliniques-du-syndrome-d-epuisement-professionnel-ou-burnout" ${LIEN_EXT}>has-sante.fr</a>`);
 }
 
 function mdToHTML(md) {
   const lines = md.split('\n');
-  let html = '', inUl = false, inOl = false;
+  let html = '', inUl = false, inOl = false, sources = false;
   const closeList = () => {
     if (inUl) { html += '</ul>'; inUl = false; }
     if (inOl) { html += '</ol>'; inOl = false; }
@@ -2417,6 +2425,7 @@ function mdToHTML(md) {
     }
     if (line.startsWith('### ')) {
       closeList();
+      sources = line.slice(4) === 'Sources';
       html += `<h3>${mdInline(line.slice(4))}</h3>`;
     } else if (line.startsWith('- ')) {
       if (inOl) { html += '</ol>'; inOl = false; }
@@ -2424,7 +2433,7 @@ function mdToHTML(md) {
       html += `<li>${mdInline(line.slice(2))}</li>`;
     } else if (/^\d+\.\s/.test(line)) {
       if (inUl) { html += '</ul>'; inUl = false; }
-      if (!inOl) { html += '<ol>'; inOl = true; }
+      if (!inOl) { html += sources ? '<ol class="article-sources">' : '<ol>'; inOl = true; }
       html += `<li>${mdInline(line.replace(/^\d+\.\s+/, ''))}</li>`;
     } else {
       closeList();
@@ -2571,206 +2580,298 @@ Chaque instant de la journée offre une opportunité de s'entraîner. Même en c
   // ── Fiches de psychoéducation, une par parcours (voir PARCOURS_ARTICLES) ──
   'anxiete-tcc': {
     title: "Comprendre et traverser l'anxiété avec la TCC",
-    meta: 'Thérapie cognitivo-comportementale · 2 min de lecture',
-    md: `L'anxiété n'est pas un défaut de fabrication, mais un système d'alarme naturel de ton corps conçu à l'origine pour te protéger des menaces. Parfois, cette alarme se dérègle et s'active très fort alors qu'il n'y a pas de véritable danger, mais la Thérapie Cognitivo-Comportementale (TCC) offre des clés concrètes pour l'apaiser.
+    meta: 'Thérapie cognitivo-comportementale · 4 min de lecture',
+    md: `On peut se représenter l'anxiété comme un système d'alarme : il aide le corps à repérer une menace et à réagir vite. Quand il se déclenche trop souvent, trop fort ou au mauvais moment, il peut devenir envahissant.
 
-### Le triangle de l'anxiété et les fausses alarmes
+Dans la vie quotidienne, l'anxiété prend souvent la forme d'un cercle qui s'auto-entretient : une situation, une pensée ou une sensation déclenche l'alerte, le corps s'active, puis l'esprit interprète cette activation comme un signe de danger, ce qui augmente encore la peur [1].
 
-Pour comprendre ce qui se passe en toi, il est essentiel de faire la différence entre un danger réel et un danger perçu. Face à une menace immédiate, comme une voiture qui freine brusquement, la peur est un réflexe utile de survie. L'anxiété, en revanche, est l'anticipation d'une menace future ou imaginaire, où ton corps réagit comme s'il était en danger alors que tu es en sécurité.
+Par exemple, si tu te dis « je vais perdre le contrôle », ton attention peut se fixer sur ton cœur qui bat plus vite ou ta respiration plus courte. Plus tu surveilles ces signaux, plus ils peuvent sembler inquiétants, et plus l'envie d'éviter la situation augmente.
 
-Quand cette anxiété s'installe, elle fonctionne selon un mécanisme appelé le modèle cognitif. Ce modèle décrit un lien constant entre trois éléments : tes pensées, tes émotions et tes comportements. Si tu te dis « je vais perdre le contrôle », cette simple pensée déclenche une peur intense et des sensations physiques très inconfortables, comme le cœur qui s'emballe. Ton cerveau interprète cette réaction corporelle bénigne comme une catastrophe imminente, ce qui crée un cycle anxiogène s'auto-alimentant sans fin.
+### Le rôle de l'évitement
+Sur le moment, l'évitement soulage. À long terme, il entretient la peur : il empêche de découvrir par l'expérience que la situation est supportable, ou moins menaçante que prévu [2, 3].
 
-### Le piège du soulagement immédiat
+L'évitement peut prendre plusieurs formes : annuler une sortie, vérifier constamment que tout va bien, demander beaucoup de réassurance, préparer excessivement une situation. Ces comportements ne sont pas des « erreurs » : ce sont des tentatives sincères de se protéger. Mais plus ils prennent de place, plus ils réduisent ta liberté d'action.
 
-Face à cette sensation d'angoisse oppressante, notre premier réflexe naturel est souvent de fuir la situation ou de contourner ce qui nous fait peur. Ce comportement défensif, appelé évitement, te procure un soulagement immédiat et une baisse très agréable de la tension sur le moment.
+### Les comportements de sécurité
+Dans la TCC, on parle de comportements de sécurité : des gestes ou des stratégies qui donnent l'impression de contrôler l'anxiété, comme garder son téléphone à la main pendant tout un trajet ou relire dix fois un message. Ils soulagent sur le moment, mais ils empêchent de constater que ce que l'on redoute ne se produit pas, ce qui contribue à maintenir l'anxiété [2].
 
-Cependant, c'est précisément cette fuite répétée qui entretient et aggrave ton anxiété sur le long terme. En évitant systématiquement les situations qui te rendent nerveux, tu empêches ton cerveau de découvrir que la catastrophe redoutée ne se serait probablement pas produite. L'évitement agit ainsi comme un carburant caché : il valide tes craintes irrationnelles et rend la situation encore plus effrayante lorsque tu devras y faire face la fois suivante.
+L'idée n'est pas de les supprimer brutalement, mais de les repérer, de comprendre à quoi ils servent, puis de voir lesquels entretiennent surtout la peur.
 
-### Se libérer par l'exposition graduelle
+### L'exposition graduelle
+L'exposition graduelle consiste à revenir progressivement vers ce qui est évité, en commençant par des situations inconfortables mais encore supportables. En répétant ces expositions, le cerveau apprend que ce qu'il redoutait ne se produit pas, ou que la montée d'anxiété est supportable [3, 4].
 
-Pour briser ce cercle vicieux, la thérapie propose une approche bienveillante nommée l'exposition graduelle. Le principe consiste à affronter tes peurs de manière très progressive et découpée, en commençant par des situations qui te procurent une gêne légère, pour aller doucement vers celles qui t'impressionnent le plus.
+Ce qui compte n'est pas de voir la peur baisser pendant l'exercice : l'apprentissage peut avoir lieu même quand elle reste présente [3]. L'exposition aide surtout à pouvoir rester dans une situation sans devoir la fuir.
 
-En choisissant de rester dans la situation inconfortable sans chercher à la fuir, ton anxiété va d'abord monter, puis inévitablement redescendre d'elle-même au fil des minutes. Ce phénomène naturel permet à ton corps d'apprendre par l'expérience que tu es en sécurité. Tes pensées automatiques se modifient d'elles-mêmes, te redonnant petit à petit ta liberté d'action et ta sérénité.
+Face à un placebo, la TCC est modérément efficace dans les troubles anxieux ; les approches centrées sur l'exposition y ont montré des effets un peu plus grands, sans que la différence soit significative [5].
 
-Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Que faire quand l'anxiété monte
+Tu peux revenir à des repères simples : sentir tes pieds au sol, relâcher les épaules, allonger l'expiration, nommer ce qui se passe. Deux d'entre eux sont étudiés : dans un essai de 2023, cinq minutes quotidiennes d'une respiration qui allonge l'expiration ont amélioré l'humeur et ralenti la respiration [6] ; et mettre des mots sur une émotion en atténue la réactivité [7].
+
+L'objectif n'est pas de te convaincre que tout va bien, mais de réduire la lutte, puis de choisir la prochaine petite action utile.
+
+Les thérapies fondées sur la pleine conscience, qui apprennent à observer les sensations sans les juger, ont un effet modéré sur l'anxiété [8].
+
+### Retrouver du mouvement
+Quand l'anxiété a pris beaucoup de place, les journées peuvent se rétrécir. La question n'est pas « comment ne plus jamais ressentir d'anxiété ? » mais « quelle petite action me rapproche de ce qui compte, malgré l'inconfort ? ». C'est la logique de l'action engagée en ACT [9] : un message à envoyer, une tâche lancée pendant deux minutes, une sortie très courte. Le but n'est pas la performance, mais la reprise de liberté.
+
+### Ce qui aide au quotidien
+Chez les personnes ayant un trouble anxieux, l'activité physique réduit les symptômes avec un effet modéré, d'après une méta-analyse d'essais contrôlés [10].
+
+Tu peux aussi remarquer tes pensées anxieuses sans les traiter comme des faits : « j'ai la pensée que… ». Cette prise de distance, appelée défusion en ACT, a réduit l'inconfort et la crédibilité des pensées négatives dans des études expérimentales [9, 11].
+
+Écrire ce qui se passe, ou distinguer ce qui relève d'un danger réel et d'une inquiétude anticipée, sont d'autres pistes que tu peux essayer.
+
+### En pratique
+La démarche TCC se résume souvent ainsi : comprendre le cercle anxieux, repérer ce qui l'entretient, puis reprendre petit à petit de l'espace dans les situations évitées.
+
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
+
+### Sources
+1. Clark, D. M. (1986). A cognitive approach to panic. Behaviour Research and Therapy. doi.org/10.1016/0005-7967(86)90011-2
+2. Salkovskis, P. M. (1991). The importance of behaviour in the maintenance of anxiety and panic: a cognitive account. Behavioural Psychotherapy. doi.org/10.1017/s0141347300011472
+3. Craske, M. G. et al. (2008). Optimizing inhibitory learning during exposure therapy. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2007.10.003
+4. Craske, M. G. et al. (2014). Maximizing exposure therapy: an inhibitory learning approach. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2014.04.006
+5. Carpenter, J. K. et al. (2018). Cognitive behavioral therapy for anxiety and related disorders: a meta-analysis of randomized placebo-controlled trials. Depression and Anxiety. doi.org/10.1002/da.22728
+6. Balban, M. Y. et al. (2023). Brief structured respiration practices enhance mood and reduce physiological arousal. Cell Reports Medicine. doi.org/10.1016/j.xcrm.2022.100895
+7. Torre, J. B. & Lieberman, M. D. (2018). Putting feelings into words: affect labeling as implicit emotion regulation. Emotion Review. doi.org/10.1177/1754073917742706
+8. Hofmann, S. G. et al. (2010). The effect of mindfulness-based therapy on anxiety and depression: a meta-analytic review. Journal of Consulting and Clinical Psychology. doi.org/10.1037/a0018555
+9. Hayes, S. C. et al. (2006). Acceptance and Commitment Therapy: model, processes and outcomes. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2005.06.006
+10. Stubbs, B. et al. (2017). An examination of the anxiolytic effects of exercise for people with anxiety and stress-related disorders: a meta-analysis. Psychiatry Research. doi.org/10.1016/j.psychres.2016.12.020
+11. Masuda, A. et al. (2004). Cognitive defusion and self-relevant negative thoughts. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2003.10.008`
   },
 
   'stress-mecanisme': {
     title: 'Le stress : mécanisme et régulation',
     meta: 'Mécanisme et régulation · 2 min de lecture',
-    md: `Le stress est une réaction naturelle et protectrice de ton corps, conçue pour t'aider à faire face aux défis du quotidien. S'il est un formidable moteur ponctuel pour te mettre en mouvement, il peut toutefois devenir pesant et épuisant lorsqu'il s'installe dans la durée.
+    md: `Le stress est une réaction naturelle de ton corps, qui t'aide à faire face aux défis [1]. Ponctuel, il te mobilise ; installé dans la durée, il peut devenir pesant et épuisant [1].
 
 ### Utile ou épuisant : la mécanique du stress
+Face à une menace, ton système nerveux déclenche des réponses de défense : se battre, fuir, ou se figer [2]. En une fraction de seconde, ton cœur s'accélère, ta respiration change et tes muscles se tendent. Ces réponses aiguës sont protectrices [1].
 
-Face à une menace ou un défi, ton système nerveux autonome prend automatiquement les commandes et déclenche un réflexe de survie naturel : le mécanisme de combat-fuite-figement. En une fraction de seconde, ton cœur s'accélère, ta respiration se modifie et tes muscles se tendent pour te préparer à l'action. Ce stress aigu est particulièrement utile et sain, car il mobilise toute ton énergie pour te permettre de réagir rapidement et efficacement.
+Quand cette activation se prolonge ou se répète sans phase de récupération, le coût pour l'organisme s'accumule : c'est ce que McEwen appelle la charge allostatique [1]. Selye décrivait déjà, chez l'animal, un syndrome en trois stades : une réaction d'alarme, une phase de résistance, puis l'épuisement [3].
 
-Cependant, les défis modernes sont souvent invisibles ou continus. Si cette alarme biologique reste activée en permanence face aux tracas du quotidien, on parle alors de stress chronique. Ton organisme traverse un processus appelé le syndrome général d'adaptation, qui passe par une phase d'alarme, une phase de résistance pour tenter de tenir le coup, puis finit par atteindre l'épuisement.
+Dans l'épuisement professionnel, la HAS décrit des manifestations d'installation progressive, parfois insidieuse : tensions musculaires, fatigue, troubles du sommeil, troubles digestifs, irritabilité [4]. Les repérer tôt permet d'en parler, à ton médecin ou à un psychologue.
 
-Bien avant de craquer, ton corps t'envoie des signaux d'alerte précoces qu'il est essentiel d'écouter. Ces petits indices prennent souvent la forme de tensions musculaires inexpliquées, d'une fatigue présente dès le réveil, de légers troubles digestifs, de perturbations du sommeil ou d'une irritabilité soudaine.
+### Leviers de régulation
+L'ancrage consiste à ramener ton attention dans le moment présent : sentir le contact de tes pieds sur le sol, redresser le dos, observer ce qui t'entoure. Il s'inspire de la pleine conscience, dont les programmes ont un effet modéré sur l'anxiété ; leur effet sur le stress est moins bien établi [5].
 
-### Leviers de régulation et prévention
+La cohérence cardiaque consiste à respirer lentement, environ cinq secondes à l'inspiration et cinq à l'expiration. Respirer lentement augmente l'activité du nerf vague mesurée par la variabilité cardiaque, pendant la séance comme après un entraînement de plusieurs semaines [6]. Pratiqué avec un biofeedback, cet entraînement s'accompagne d'une nette baisse du stress et de l'anxiété rapportés [7].
 
-Pour éviter que la pression ne s'accumule et n'épuise tes ressources, il est possible d'utiliser des techniques simples pour indiquer à ton système nerveux que tu es en sécurité. L'ancrage est une pratique de pleine conscience redoutable pour ramener ton attention dans le moment présent. Elle consiste à ressentir fermement le contact de tes pieds sur le sol, à redresser ton dos et à observer ton environnement. Cela aide à ne pas te laisser emporter par les vagues de pensées angoissantes.
+Tu peux glisser ces courtes pauses dans ta journée, comme des moments de récupération.
 
-La cohérence cardiaque est un autre levier d'apaisement rapide, agissant directement sur ta physiologie. Le principe est d'inspirer profondément en gonflant le ventre pendant cinq secondes, puis d'expirer lentement pendant cinq secondes. Cet exercice synchronise le rythme de ton cœur et de ton cerveau, freinant l'emballement physique et chassant la sensation de panique.
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-En intégrant ces courtes pauses respiratoires dans ta journée, tu crées des espaces de récupération indispensables pour prévenir l'épuisement. Accorder de l'importance à une bonne hygiène de vie, avec un sommeil régulier et des moments de déconnexion, consolidera ta résistance face aux pressions extérieures.
-
-Prends le temps d'observer tes propres signaux corporels sans les juger, afin de t'accorder le repos que tu mérites. Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. McEwen, B. S. (1998). Protective and damaging effects of stress mediators. New England Journal of Medicine. doi.org/10.1056/nejm199801153380307
+2. Roelofs, K. (2017). Freeze for action: neurobiological mechanisms in animal and human freezing. Philosophical Transactions of the Royal Society B. doi.org/10.1098/rstb.2016.0206
+3. Selye, H. (1936). A syndrome produced by diverse nocuous agents. Nature. doi.org/10.1038/138032a0
+4. Haute Autorité de santé (2017). Repérage et prise en charge cliniques du syndrome d'épuisement professionnel ou burnout, fiche mémo. has-sante.fr
+5. Goyal, M. et al. (2014). Meditation programs for psychological stress and well-being: a systematic review and meta-analysis. JAMA Internal Medicine. doi.org/10.1001/jamainternmed.2013.13018
+6. Laborde, S. et al. (2022). Effects of voluntary slow breathing on heart rate and heart rate variability: a systematic review and a meta-analysis. Neuroscience & Biobehavioral Reviews. doi.org/10.1016/j.neubiorev.2022.104711
+7. Goessl, V. C. et al. (2017). The effect of heart rate variability biofeedback training on stress and anxiety: a meta-analysis. Psychological Medicine. doi.org/10.1017/s0033291717001003`
   },
 
   'sommeil-pleine-conscience': {
     title: 'Sommeil et pleine conscience',
-    meta: 'Hygiène du sommeil · 2 min de lecture',
-    md: `Le sommeil peut parfois sembler insaisissable lorsque l'esprit refuse de s'apaiser à la nuit tombée. Des approches éprouvées permettent de relâcher cette pression mentale pour retrouver des nuits sereines.
+    meta: 'Hygiène du sommeil · 3 min de lecture',
+    md: `Le sommeil peut devenir fragile quand l'esprit reste en alerte. Plus on essaie de forcer l'endormissement, plus on reste mobilisé, ce qui rend le sommeil encore plus fuyant [1].
 
-### Le piège de l'hyperéveil et de la lutte
+L'insomnie s'installe souvent dans un cercle : on dort mal, on s'inquiète de moins bien dormir, on surveille davantage son état, et cette vigilance augmente encore l'activation [2]. À force, la nuit peut devenir un moment d'attente et de frustration plutôt que de repos.
 
-L'insomnie et l'anxiété s'entretiennent souvent à travers le phénomène de l'hyperéveil cognitif. Au lieu de ralentir, ton cerveau maintient une vigilance élevée et se perd dans des ruminations, anticipant le lendemain ou ressassant des préoccupations. Ton organisme reste en état d'alerte, rendant l'endormissement impossible.
+### Pourquoi le sommeil devient difficile
+Le sommeil ne se commande pas directement. Dans l'insomnie, on observe un état d'hyperéveil, à la fois physiologique et mental, entretenu notamment par la tendance à s'inquiéter et à ruminer [3]. Les ruminations du soir et la surveillance de chaque sensation maintiennent cette vigilance [2].
 
-Face à cela, le premier réflexe est de faire des efforts démesurés pour trouver le sommeil. Pourtant, vouloir contrôler le sommeil produit l'effet inverse. Plus tu t'efforces de dormir, plus ta frustration augmente, et moins tu t'endors car le corps perçoit cette injonction comme un stress supplémentaire. Comprendre que le sommeil ne se commande pas est essentiel pour désamorcer ce cercle vicieux.
+### Le piège du contrôle
+Quand le sommeil se fait attendre, le réflexe est de vouloir le provoquer : vérifier l'heure, se forcer à se détendre, calculer les heures restantes. Plus le sommeil devient un objet d'attention et d'effort, plus il peut devenir difficile à retrouver [1].
 
-### L'hygiène du sommeil et la déconnexion
+La thérapie cognitivo-comportementale de l'insomnie (TCC-I) est le traitement recommandé en première intention de l'insomnie chronique, y compris en ligne [4]. Elle aide justement à sortir de cette logique de lutte.
 
-La thérapie cognitivo-comportementale propose des règles d'hygiène du sommeil scientifiquement validées pour recréer un lien apaisé avec la nuit. L'un des principes de base est d'instaurer une régularité dans tes horaires de lever et de coucher, afin d'aider ton horloge biologique à se synchroniser et à stabiliser tes cycles.
+### Les repères du soir
+Des horaires réguliers, moins d'écrans et de stimulation le soir, un environnement de sommeil stable font partie des repères classiques. Ils ne remplacent pas la TCC-I, recommandée en première intention quand l'insomnie est installée [4].
 
-Pour apaiser ton esprit avant d'aller au lit, instaurer un rituel de déconnexion cognitive est précieux. Il s'agit de prévoir une transition douce en fin de journée, sans écrans stimulants, dédiée à des activités relaxantes comme la lecture ou la respiration lente. L'objectif est d'indiquer à ton système nerveux que la journée est terminée et qu'il n'y a plus de problème à résoudre dans l'immédiat.
+Le soir, tu peux aussi te ménager un temps de transition : un moment sans écran, un peu de lecture, une douche, une respiration lente.
 
-### La pleine conscience pour s'apaiser
+### Pleine conscience et sommeil
+Quand les pensées reviennent au moment de dormir, plutôt que de lutter contre elles, tu peux les remarquer, puis ramener doucement ton attention vers une ancre simple, comme la respiration ou les points de contact avec le lit.
 
-Lorsque les pensées anxieuses surgissent dans le noir, la pleine conscience t'invite à adopter une posture d'observation. Il ne s'agit pas de chercher à faire le vide dans ton esprit, mais d'accueillir tes sensations ou pensées vagabondes sans les juger ni t'y accrocher fermement.
+Cette approche ne promet pas un endormissement immédiat. Dans un essai contrôlé, la méditation de pleine conscience s'est montrée une option de traitement envisageable de l'insomnie chronique [5], sans remplacer la TCC-I, qui reste le traitement de première intention [4].
 
-En portant ton attention sur ta respiration ou les points de contact avec le matelas, tu offres à ton esprit un point d'ancrage. Si ton attention s'échappe vers une inquiétude, remarque-le avec bienveillance, puis ramène patiemment ta concentration sur ton souffle. Cette pratique habitue ton organisme à relâcher ses tensions naturellement.
+### La respiration comme appui
+Respirer lentement augmente l'activité du nerf vague, mesurable dès la fin d'une séance [6]. Il ne s'agit pas de réussir une respiration parfaite, ni de s'en servir pour forcer le sommeil : le souffle sert simplement de point d'ancrage.
 
-Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Ce qui entretient l'insomnie
+Trois éléments entretiennent souvent le problème : la surveillance (observer sans cesse si l'on s'endort), la lutte (essayer de forcer le sommeil) et les inquiétudes à propos du sommeil lui-même [1, 2]. Les repérer peut aider à ne pas tout confondre avec un manque de volonté.
+
+### Reprendre confiance la nuit
+Dans l'insomnie, le lit peut finir par être associé à l'éveil plutôt qu'au repos [3]. Si l'attention part vers une inquiétude, tu peux la remarquer, la laisser passer, puis revenir à l'ancre choisie. Ce va-et-vient fait partie de l'entraînement : ce n'est pas un échec.
+
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
+
+### Sources
+1. Espie, C. A. et al. (2006). The attention-intention-effort pathway in the development of psychophysiologic insomnia: a theoretical review. Sleep Medicine Reviews. doi.org/10.1016/j.smrv.2006.03.002
+2. Harvey, A. G. (2002). A cognitive model of insomnia. Behaviour Research and Therapy. doi.org/10.1016/s0005-7967(01)00061-4
+3. Riemann, D. et al. (2010). The hyperarousal model of insomnia: a review of the concept and its evidence. Sleep Medicine Reviews. doi.org/10.1016/j.smrv.2009.04.002
+4. Riemann, D. et al. (2023). The European Insomnia Guideline: an update on the diagnosis and treatment of insomnia 2023. Journal of Sleep Research. doi.org/10.1111/jsr.14035
+5. Ong, J. C. et al. (2014). A randomized controlled trial of mindfulness meditation for chronic insomnia. Sleep. doi.org/10.5665/sleep.4010
+6. Laborde, S. et al. (2022). Effects of voluntary slow breathing on heart rate and heart rate variability: a systematic review and a meta-analysis. Neuroscience & Biobehavioral Reviews. doi.org/10.1016/j.neubiorev.2022.104711`
   },
 
   'respiration-regulateur': {
     title: 'La respiration comme régulateur nerveux',
     meta: 'Régulation du système nerveux · 2 min de lecture',
-    md: `Ta respiration est bien plus qu'un simple réflexe vital, c'est une véritable télécommande pour apaiser ton système nerveux. En modifiant consciemment ton souffle, tu peux envoyer un signal de sécurité immédiat à ton corps et calmer les tempêtes intérieures.
+    md: `Ta respiration est l'une des rares fonctions automatiques de ton corps que tu peux aussi conduire volontairement. La ralentir modifie l'activité de ton système nerveux autonome, de façon mesurable [1, 2].
 
-### Le lien direct entre ton souffle et ton apaisement
+### Ce que change une respiration lente
+Ton système nerveux autonome règle des fonctions comme le rythme cardiaque. Le nerf vague en est une voie majeure : il relie ton cerveau à ton cœur et à d'autres organes.
 
-Ton système nerveux autonome gère tes réactions de survie, comme l'accélération de ton cœur face au stress. Le pont entre ton corps et ton esprit s'appelle le nerf vague, une autoroute nerveuse qui relie ton cerveau à tes organes majeurs.
+Respirer lentement augmente l'activité vagale mesurée par la variabilité de la fréquence cardiaque, pendant la séance et après un entraînement régulier [2]. Chez des personnes en bonne santé, les techniques de respiration lente s'accompagnent d'un sentiment accru de détente et d'une baisse de l'anxiété rapportée [1]. Respirer par le ventre (respiration diaphragmatique) a aussi abaissé le cortisol et amélioré l'attention soutenue dans un essai [3].
 
-Lorsque tu respires lentement et profondément par le ventre, tu stimules ce nerf. Ce dernier active alors ton système parasympathique, c'est-à-dire le mode « repos et digestion » de ton organisme. Ce mécanisme physiologique explique pourquoi modifier ton rythme respiratoire permet de freiner physiquement l'emballement de ton cœur et de dissiper la sensation d'angoisse.
+Une méta-analyse des exercices respiratoires trouve un effet faible à modéré sur le stress, l'anxiété et l'humeur, tout en appelant à la prudence face à des études encore inégales [4].
 
-### Trois techniques pour retrouver ton équilibre
+### Trois techniques
+**La cohérence cardiaque** : inspirer pendant cinq secondes, expirer pendant cinq secondes. Ce rythme lent vise à approcher la fréquence de résonance, à laquelle les oscillations du rythme cardiaque sont les plus amples ; cette fréquence varie d'une personne à l'autre [5].
 
-La cohérence cardiaque synchronise de manière optimale le rythme de ton cœur et de ton cerveau. Il te suffit d'inspirer profondément en gonflant le ventre pendant cinq secondes, puis d'expirer lentement pendant cinq secondes.
+**La respiration 4-7-8** : inspirer par le nez pendant 4 secondes, retenir le souffle 7 secondes, expirer par la bouche pendant 8 secondes. Elle a été peu étudiée : un petit essai chez de jeunes adultes en bonne santé a observé une amélioration de la variabilité cardiaque et de la tension artérielle [6].
 
-La respiration 4-7-8 est une méthode ciblée pour forcer l'activation du système parasympathique. Tu inspires silencieusement par le nez pendant 4 secondes, tu retiens ton souffle pendant 7 secondes, puis tu expires bruyamment par la bouche pendant 8 secondes.
+**La respiration au carré** : inspirer 4 secondes, retenir 4 secondes, expirer 4 secondes, retenir 4 secondes à poumons vides. Elle faisait partie des exercices comparés dans un essai de 2023 : pratiqués cinq minutes par jour pendant un mois, les exercices respiratoires ont davantage amélioré l'humeur que la méditation de pleine conscience, et c'est celui qui allonge l'expiration (le soupir cyclique) qui a donné les résultats les plus nets [7].
 
-La respiration au carré est très utile pour réguler les émotions intenses et retrouver ta concentration. Tu visualises un carré en inspirant sur 4 secondes, en bloquant l'air 4 secondes, en expirant sur 4 secondes, puis en bloquant à nouveau 4 secondes à poumons vides.
+### Quelques minutes par jour
+Les essais utilisent souvent des séances courtes, comme cinq minutes par jour pendant un mois [7]. Tu n'as pas besoin de t'isoler une heure pour pratiquer.
 
-### Pourquoi quelques minutes suffisent
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-Il n'est pas du tout nécessaire de t'isoler pendant une heure pour ressentir les bienfaits de ces exercices. En seulement trois minutes de pratique, le taux de dioxyde de carbone et d'oxygène dans ton sang se rééquilibre naturellement. Ce simple ajustement physiologique indique à ton cerveau que le danger est écarté, interrompant ainsi l'alerte interne.
-
-En intégrant ces courtes pauses respiratoires dans ta journée, tu offres à ton système nerveux des espaces de récupération précieux. Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. Zaccaro, A. et al. (2018). How breath-control can change your life: a systematic review on psycho-physiological correlates of slow breathing. Frontiers in Human Neuroscience. doi.org/10.3389/fnhum.2018.00353
+2. Laborde, S. et al. (2022). Effects of voluntary slow breathing on heart rate and heart rate variability: a systematic review and a meta-analysis. Neuroscience & Biobehavioral Reviews. doi.org/10.1016/j.neubiorev.2022.104711
+3. Ma, X. et al. (2017). The effect of diaphragmatic breathing on attention, negative affect and stress in healthy adults. Frontiers in Psychology. doi.org/10.3389/fpsyg.2017.00874
+4. Fincham, G. W. et al. (2023). Effect of breathwork on stress and mental health: a meta-analysis of randomised-controlled trials. Scientific Reports. doi.org/10.1038/s41598-022-27247-y
+5. Vaschillo, E. G., Vaschillo, B. & Lehrer, P. M. (2006). Characteristics of resonance in heart rate variability stimulated by biofeedback. Applied Psychophysiology and Biofeedback. doi.org/10.1007/s10484-006-9009-3
+6. Vierra, J. et al. (2022). Effects of sleep deprivation and 4-7-8 breathing control on heart rate variability, blood pressure, blood glucose, and endothelial function in healthy young adults. Physiological Reports. doi.org/10.14814/phy2.15389
+7. Balban, M. Y. et al. (2023). Brief structured respiration practices enhance mood and reduce physiological arousal. Cell Reports Medicine. doi.org/10.1016/j.xcrm.2022.100895`
   },
 
   'attention-entrainement': {
     title: "L'attention, ça s'entraîne",
     meta: 'Entraîner son attention · 2 min de lecture',
-    md: `Ton attention est comme un muscle : plus tu la sollicites consciemment, plus elle se renforce. Apprendre à la diriger t'aide à retrouver de la clarté mentale et à ne plus subir le flux incessant de tes pensées.
+    md: `Ton esprit vagabonde souvent [1]. La méditation propose d'entraîner la façon dont tu remarques ce vagabondage et dont tu ramènes ton attention. Les études trouvent un effet réel sur certaines composantes de l'attention, modeste, et d'autant plus net que la pratique est régulière [2, 3].
 
-### Le pilote automatique et la surcharge mentale
+### Le pilote automatique
+L'esprit passe près de la moitié du temps à penser à autre chose qu'à ce qu'il fait [1]. On parle parfois de « pilote automatique » pour décrire ces moments où l'on agit sans y prêter attention.
 
-Naturellement, ton esprit a tendance à vagabonder et à fonctionner sur un pilote automatique, un mode de traitement très rapide et inconscient. C'est un mécanisme tout à fait normal et très utile pour gérer les routines familières de la vie de tous les jours sans épuiser tes ressources.
+Chez les personnes anxieuses, l'attention a en plus tendance à se porter vers ce qui évoque une menace : c'est un biais attentionnel bien établi, d'ampleur modérée, qu'on ne retrouve pas chez les personnes non anxieuses [4].
 
-Cependant, lorsque les pensées tournent en boucle sur le passé ou anticipent anxieusement l'avenir, cette attention vagabonde peut se transformer en une hypervigilance permanente. Ton cerveau se met à scanner activement et de manière excessive les moindres détails inquiétants de ton environnement. Cette sur-stimulation sature ta capacité de traitement et crée une véritable surcharge attentionnelle. Comme un ordinateur ralenti par un trop grand nombre d'onglets ouverts, ton esprit s'épuise, ce qui entraîne une profonde fatigue cognitive, de la confusion et des difficultés persistantes à te concentrer.
+### Deux façons d'entraîner l'attention
+La recherche distingue deux grandes formes de méditation [5] :
+- **l'attention focalisée** : diriger volontairement ton attention sur un point d'appui, comme le souffle, et l'y ramener quand elle s'échappe ;
+- **l'observation ouverte** : accueillir ce qui se présente, moment après moment, sans s'y accrocher.
 
-À l'inverse, l'attention focalisée demande un effort conscient, volontaire et contrôlé pour diriger tes précieuses ressources mentales vers une tâche précise ou vers l'ici et maintenant.
+Tu peux pratiquer de façon formelle, en t'asseyant quelques minutes pour observer ta respiration ou parcourir les sensations de ton corps, ou de façon informelle, en portant attention aux gestes d'une activité ordinaire : te brosser les dents, te doucher, manger.
 
-### La pleine conscience pour retrouver sa clarté
+### Ce que la recherche montre
+À court terme, huit minutes de respiration en pleine conscience ont réduit les signes de vagabondage dans une tâche d'attention [6].
 
-Pour soulager cette fatigue et reprendre les commandes, la pleine conscience agit comme un véritable entraînement de tes circuits attentionnels. L'objectif n'est absolument pas d'effacer tes pensées ou de faire le vide dans ta tête, mais de développer une attention flexible, capable d'observer les pensées vagabondes sans te laisser aveuglément emporter par elles.
+Sur la durée, deux méta-analyses récentes, fondées sur des tests objectifs de l'attention, trouvent des effets faibles mais significatifs : la méditation améliore surtout le contrôle exécutif (la capacité à inhiber une réponse automatique et à mettre à jour ce que l'on garde en tête), l'attention soutenue et la vigilance [2, 3]. Elle n'améliore pas toutes les composantes de l'attention [3]. Les effets sont plus nets avec la pratique de l'attention focalisée, et ils augmentent avec le nombre de séances [2].
 
-Cet apprentissage se décline sous deux formes complémentaires pour s'intégrer facilement à ton rythme de vie :
+Une méta-analyse plus ancienne, centrée sur les programmes de méditation et des mesures plus variées, n'avait pas trouvé de preuves suffisantes d'un effet sur l'attention [7]. Et les mécanismes cérébraux restent mal connus [8].
 
-- **Les pratiques formelles :** ce sont des moments spécifiques et structurés que tu accordes à ton esprit, comme s'asseoir quelques minutes pour observer ta respiration ou réaliser un balayage attentif des sensations de ton corps (scan corporel).
+Le geste au cœur de la pratique, lui, est toujours le même : remarquer que l'esprit est parti, puis le ramener. Ce retour est l'exercice [5].
 
-- **Les pratiques informelles :** il s'agit d'inviter cette conscience sensorielle directement dans tes routines quotidiennes, par exemple en portant une attention totale aux odeurs et aux mouvements lorsque tu te brosses les dents, que tu prends une douche ou que tu savoures un repas.
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-À chaque fois que tu remarques que ton esprit s'est échappé et que tu ramènes doucement ton attention à l'action présente, tu muscles ta concentration. Cette flexibilité attentionnelle te permet de réduire la lutte interne et favorise des moments d'immersion totale, un état naturel où ton énergie est pleinement et sereinement alignée sur ce que tu es en train de vivre.
-
-Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. Killingsworth, M. A. & Gilbert, D. T. (2010). A wandering mind is an unhappy mind. Science. doi.org/10.1126/science.1192439
+2. Verhaeghen, P. (2021). Mindfulness as attention training: meta-analyses on the links between attention performance and mindfulness interventions, long-term meditation practice, and trait mindfulness. Mindfulness. doi.org/10.1007/s12671-020-01532-1
+3. Sumantry, D. & Stewart, K. E. (2021). Meditation, mindfulness, and attention: a meta-analysis. Mindfulness. doi.org/10.1007/s12671-021-01593-w
+4. Bar-Haim, Y. et al. (2007). Threat-related attentional bias in anxious and nonanxious individuals: a meta-analytic study. Psychological Bulletin. doi.org/10.1037/0033-2909.133.1.1
+5. Lutz, A. et al. (2008). Attention regulation and monitoring in meditation. Trends in Cognitive Sciences. doi.org/10.1016/j.tics.2008.01.005
+6. Mrazek, M. D., Smallwood, J. & Schooler, J. W. (2012). Mindfulness and mind-wandering: finding convergence through opposing constructs. Emotion. doi.org/10.1037/a0026678
+7. Goyal, M. et al. (2014). Meditation programs for psychological stress and well-being: a systematic review and meta-analysis. JAMA Internal Medicine. doi.org/10.1001/jamainternmed.2013.13018
+8. Tang, Y.-Y., Hölzel, B. K. & Posner, M. I. (2015). The neuroscience of mindfulness meditation. Nature Reviews Neuroscience. doi.org/10.1038/nrn3916`
   },
 
   'emotions-act': {
     title: 'Accueillir ses émotions sans les combattre',
     meta: "Thérapie d'acceptation et d'engagement · 2 min de lecture",
-    md: `Ressentir des émotions difficiles est une expérience profondément humaine, mais notre premier réflexe est souvent de vouloir les effacer au plus vite. La Thérapie d'Acceptation et d'Engagement (ACT) te propose un chemin différent : cesser de combattre tes tempêtes intérieures pour mieux avancer vers ce qui compte pour toi.
+    md: `Face à une émotion difficile, le réflexe naturel est souvent de vouloir la chasser au plus vite. La thérapie d'acceptation et d'engagement (ACT) propose une autre voie : faire de la place à l'émotion plutôt que la combattre, pour pouvoir continuer à avancer vers ce qui compte [1].
 
-### Le piège de la lutte émotionnelle
+### Le piège de la lutte contre soi-même
+Quand une émotion désagréable surgit, la tentation est grande de la repousser ou de te distraire pour ne plus la sentir. Ce mécanisme naturel porte un nom : l'évitement expérientiel. Il joue un rôle dans de nombreuses difficultés psychologiques [2].
 
-Face à la tristesse, la colère ou l'anxiété, il est tout à fait naturel de chercher à s'en débarrasser. Pourtant, vouloir supprimer à tout prix une émotion crée souvent un effet de rebond : plus tu luttes contre elle, plus elle prend de l'espace et t'épuise. C'est ce qu'on appelle l'évitement expérientiel, un mécanisme qui transforme une douleur inévitable en souffrance durable.
+Le problème, c'est que cette lutte a un coût. Chercher à chasser une pensée la fait souvent revenir davantage [3]. Les personnes qui ont l'habitude de réprimer leurs émotions ressentent plus d'émotions négatives, pas moins [4].
 
-Pour sortir de cette impasse, l'approche ACT t'invite à pratiquer l'acceptation (ou l'expansion). Il s'agit de faire volontairement de la place à l'inconfort, en accueillant tes émotions et tes sensations physiques telles qu'elles se présentent, sans chercher à les fuir ni à les modifier. En cessant de résister, tu permets à l'émotion de traverser ton corps naturellement, comme une vague qui finit toujours par redescendre d'elle-même.
+### L'acceptation, une posture active
+Accepter ne signifie ni se résigner, ni aimer ce que l'on ressent. C'est faire de la place à ton expérience intérieure telle qu'elle est, sans chercher à la modifier tout de suite [1].
 
-### Observer sans s'identifier
+Concrètement, tu peux observer ton émotion avec curiosité : où se loge-t-elle dans ton corps ? Quelle forme, quelle intensité a-t-elle ? Dans une étude auprès de personnes ayant un trouble anxieux ou de l'humeur, celles invitées à accepter leurs émotions pendant un film éprouvant ont ressenti moins d'émotions négatives ensuite que celles invitées à les réprimer [5].
 
-Lorsque l'inconfort émotionnel est fort, ton esprit produit souvent un flot de pensées critiques ou alarmistes auxquelles tu as tendance à t'accrocher fermement. La défusion cognitive est une compétence qui consiste à prendre du recul pour observer tes pensées comme de simples événements mentaux de passage, et non comme des vérités absolues qui définissent qui tu es.
+### Avancer vers ce qui compte vraiment
+L'objectif de l'ACT n'est pas de se sentir bien à tout prix, mais de pouvoir agir selon tes valeurs, même en présence d'une émotion inconfortable [1]. L'ACT est plus efficace que les soins habituels ou un placebo, et elle pourrait l'être autant que les psychothérapies établies dans l'anxiété et la dépression [6].
 
-Au lieu de te dire « je suis incapable » et d'y croire aveuglément, tu peux remarquer cette pensée en te disant « j'ai la pensée que je suis incapable ». Cette petite distance change toute ton expérience. Tes pensées deviennent alors un simple discours intérieur que tu peux écouter avec curiosité, sans être obligé d'y obéir ou de te laisser diriger par elles.
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-### L'action guidée par tes valeurs
-
-L'objectif de cette démarche n'est pas de te rendre passif face à la souffrance, mais de libérer ton énergie pour l'investir dans l'action engagée. Il s'agit d'entreprendre des actions concrètes, petites ou grandes, qui sont en accord avec tes valeurs personnelles, c'est-à-dire les principes profonds qui donnent du sens à ta vie.
-
-En faisant de la place à tes émotions difficiles, tu n'as plus besoin d'attendre qu'elles disparaissent pour commencer à vivre pleinement. Tu peux faire le choix d'avancer dans la direction qui t'inspire, en acceptant d'emporter tes doutes et tes peurs avec toi sur le chemin.
-
-Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. Hayes, S. C. et al. (2006). Acceptance and Commitment Therapy: model, processes and outcomes. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2005.06.006
+2. Hayes, S. C. et al. (1996). Experiential avoidance and behavioral disorders: a functional dimensional approach to diagnosis and treatment. Journal of Consulting and Clinical Psychology. doi.org/10.1037/0022-006x.64.6.1152
+3. Wegner, D. M. et al. (1987). Paradoxical effects of thought suppression. Journal of Personality and Social Psychology. doi.org/10.1037/0022-3514.53.1.5
+4. Gross, J. J. & John, O. P. (2003). Individual differences in two emotion regulation processes: implications for affect, relationships, and well-being. Journal of Personality and Social Psychology. doi.org/10.1037/0022-3514.85.2.348
+5. Campbell-Sills, L. et al. (2006). Effects of suppression and acceptance on emotional responses of individuals with anxiety and mood disorders. Behaviour Research and Therapy. doi.org/10.1016/j.brat.2005.10.001
+6. A-Tjak, J. G. L. et al. (2015). A meta-analysis of the efficacy of acceptance and commitment therapy for clinically relevant mental and physical health problems. Psychotherapy and Psychosomatics. doi.org/10.1159/000365764`
   },
 
   'colere-reguler': {
     title: 'Comprendre et réguler la colère',
     meta: 'Comprendre et réguler · 2 min de lecture',
-    md: `La colère est une énergie intense et naturelle qui t'indique très souvent qu'une de tes limites a été franchie ou qu'une situation te semble injuste. Plutôt que de chercher à l'étouffer ou à la fuir, tu peux apprendre à écouter attentivement son message tout en gardant le contrôle de tes réactions.
+    md: `La colère a souvent mauvaise réputation. C'est pourtant une émotion qui mérite d'être écoutée, à condition d'apprendre à l'exprimer sans déborder.
 
-### Les déclencheurs invisibles et le débordement
+### Le message derrière la colère
+La colère accompagne souvent le sentiment d'avoir subi un tort ou une injustice dont quelqu'un est responsable, même si aucune de ces conditions n'est indispensable pour qu'elle apparaisse [1]. L'écouter, c'est te demander ce qu'elle signale pour toi : une limite franchie, un besoin non respecté ?
 
-L'étincelle de la colère ne vient pas toujours directement de l'événement extérieur lui-même, mais de la façon dont ton esprit l'interprète. Les pensées automatiques, comme le sentiment d'une injustice flagrante ou les règles rigides dictées par ton cerveau (les fameux « il n'aurait jamais dû dire ça » ou « on doit me respecter »), agissent comme un puissant accélérateur. Ton esprit perçoit une attaque personnelle ou une menace, ce qui déclenche instantanément une alerte physique générale.
+Le problème n'est pas l'émotion elle-même, mais la manière d'y répondre. Ravaler sa colère a un coût : les personnes qui répriment habituellement leurs émotions ressentent davantage d'émotions négatives et ont des relations moins satisfaisantes [2]. Mais la « défouler » ne l'apaise pas non plus : dans une expérience, frapper un sac en ressassant l'offense a augmenté la colère et l'agressivité, davantage que ne rien faire [3].
 
-Lorsque cette activation corporelle devient trop intense, tu sors de ta fenêtre de tolérance, cet espace mental optimal où tu es encore capable de réfléchir sereinement. Ton système nerveux s'emballe et prend les commandes pour te préparer au combat. Cela explique pourquoi, sous le coup de la colère, tu peux avoir l'impression de perdre totalement le contrôle, de ne plus trouver tes mots ou de « déborder » émotionnellement.
+### Repérer les signes avant-coureurs
+Avant son pic, la colère s'annonce souvent dans le corps : mâchoires serrées, chaleur au visage, cœur qui s'accélère, voix qui monte. Les programmes de TCC pour la colère, dont l'efficacité est au moins modérée [4], apprennent à repérer ces signes et à prendre du recul avant de réagir. Pour la colère du moment, ce sont les techniques de relaxation qui ont montré le plus d'intérêt [5].
 
-### Apaiser le corps pour calmer l'esprit
+Quand tu repères ces signes, tu peux faire une courte pause : t'éloigner quelques minutes, respirer, attendre avant de répondre.
 
-Puisque la colère s'exprime de manière si foudroyante dans ton corps, avec des mâchoires serrées, des tensions musculaires et un cœur qui s'accélère, la première étape de régulation passe par ta physiologie. Utiliser ton corps pour apaiser ton cerveau est une stratégie redoutable et accessible à chaque instant.
+### L'affirmation de soi comme alternative
+Entre taire sa colère et la laisser déborder, l'affirmation de soi propose une voie médiane : exprimer calmement ce que tu ressens et ce dont tu as besoin, sans agresser ni te dévaloriser. L'entraînement à l'affirmation de soi est une intervention étudiée, utile dans de nombreuses difficultés [6]. Une formule souvent utilisée consiste à nommer le fait observé, l'émotion ressentie, puis le besoin ou la demande.
 
-En pratiquant consciemment un ancrage dans le sol ou une respiration ventrale ralentie, tu envoies un signal de sécurité direct à ton système nerveux autonome. Ce retour progressif au calme physique freine la production des hormones de stress. Il permet à ton esprit de retrouver sa clarté habituelle, t'offrant ainsi le précieux recul nécessaire pour choisir comment répondre intelligemment à la situation, plutôt que d'y réagir par pur automatisme.
+Cette posture demande de l'entraînement. Elle vise à défendre tes limites tout en préservant tes relations.
 
-### L'affirmation de soi et la bienveillance
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-Une fois le calme revenu, il est essentiel de faire la différence entre ressentir de la colère et devenir agressif. L'agressivité cherche à imposer tes besoins par la force, souvent au détriment de la personne en face de toi. À l'inverse, l'affirmation de soi te permet d'exprimer tes limites et ton ressenti de manière directe, honnête et respectueuse. C'est l'art de dire « je ne suis pas d'accord » sans attaquer l'autre.
-
-Si jamais tu as cédé à l'impulsivité lors d'un conflit, l'auto-compassion est ton meilleur allié pour ne pas sombrer ensuite dans de longues ruminations ou dans la culpabilité. Traite tes propres erreurs avec la même indulgence et la même douceur que tu offrirais à un ami proche. L'imperfection fait partie intégrante de notre nature humaine, et chaque tempête traversée est une occasion supplémentaire d'apprendre sur tes propres fonctionnements.
-
-Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. Kuppens, P. et al. (2003). The appraisal basis of anger: specificity, necessity and sufficiency of components. Emotion. doi.org/10.1037/1528-3542.3.3.254
+2. Gross, J. J. & John, O. P. (2003). Individual differences in two emotion regulation processes: implications for affect, relationships, and well-being. Journal of Personality and Social Psychology. doi.org/10.1037/0022-3514.85.2.348
+3. Bushman, B. J. (2002). Does venting anger feed or extinguish the flame? Catharsis, rumination, distraction, anger, and aggressive responding. Personality and Social Psychology Bulletin. doi.org/10.1177/0146167202289002
+4. Lee, A. H. & DiGiuseppe, R. (2018). Anger and aggression treatments: a review of meta-analyses. Current Opinion in Psychology. doi.org/10.1016/j.copsyc.2017.04.004
+5. Del Vecchio, T. & O'Leary, K. D. (2004). Effectiveness of anger treatments for specific anger problems: a meta-analytic review. Clinical Psychology Review. doi.org/10.1016/j.cpr.2003.09.006
+6. Speed, B. C., Goldstein, B. L. & Goldfried, M. R. (2018). Assertiveness training: a forgotten evidence-based treatment. Clinical Psychology: Science and Practice. doi.org/10.1111/cpsp.12216`
   },
 
   'tristesse-activation': {
     title: "La tristesse et l'activation comportementale",
     meta: 'Activation comportementale · 2 min de lecture',
-    md: `Ressentir de la tristesse face aux épreuves est une réaction humaine naturelle et saine, mais elle peut parfois s'installer et t'isoler du monde. En comprenant comment fonctionne ce repli, tu peux utiliser l'action comme un levier pour retrouver doucement ton élan vital.
+    md: `Quand la tristesse s'installe, le réflexe naturel est souvent de se retirer et d'attendre d'aller mieux pour reprendre une activité. L'activation comportementale propose l'inverse : agir, même un peu, avant de se sentir prêt. Dans la dépression, cette approche a fait ses preuves [1, 2].
 
-### Tristesse passagère ou inertie dépressive ?
+### La spirale du retrait
+Face à la tristesse, il est tentant de se replier : annuler une sortie, repousser un appel, rester au lit. Ce retrait soulage sur le moment, parce qu'il réduit l'effort. Mais il réduit aussi les occasions de plaisir, de lien et d'accomplissement, ce qui entretient la tristesse : c'est le modèle sur lequel repose l'activation comportementale [3].
 
-La tristesse est une émotion utile qui signale souvent une perte ou un besoin de réconfort, t'invitant à ralentir pour te ressourcer. Cette tristesse adaptée fluctue, fonctionne par vagues, et te permet de conserver des moments d'apaisement. En revanche, l'humeur dépressive est une sensation de vide persistante qui éteint ta capacité à ressentir du plaisir et te coupe de ton énergie au quotidien.
+### Agir avant d'aller mieux
+L'activation comportementale renverse cette logique : plutôt que d'attendre la motivation, elle propose d'agir d'abord, en planifiant de petites actions choisies à l'avance [3]. Une marche de dix minutes, un message à un proche, une tâche simple.
 
-Face à cette fatigue intense, le réflexe naturel est de se mettre en retrait pour se protéger. Cependant, ce repli déclenche l'inertie comportementale. En t'isolant et en évitant tes activités habituelles, tu te prives totalement des stimulations positives de ton environnement. Moins tu en fais, plus tu te sens incapable et fatigué, ce qui aggrave la tristesse et t'enferme dans un cercle vicieux d'isolement.
+Chez les adultes souffrant de dépression sévère, elle s'est montrée aussi efficace qu'un antidépresseur dans un essai contrôlé [2], et ses effets se maintiennent dans le temps presque autant que ceux de la thérapie cognitive [4].
 
-### L'action comme moteur de changement
+### Des petits pas, sans pression
+L'objectif n'est pas la performance ni de se forcer à être heureux, mais de réintroduire du mouvement dans ton quotidien, en commençant par des actions très accessibles.
 
-Pour briser ce cycle, la thérapie cognitivo-comportementale propose une approche très pragmatique : l'activation comportementale. Son principe fondamental va à l'encontre de nos intuitions : il ne faut surtout pas attendre d'aller mieux ou d'être motivé pour commencer à agir. C'est au contraire l'action concrète qui précède et entraîne l'amélioration de l'humeur.
+Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche. Si tu te sens en danger ou as des idées suicidaires, appelle le 3114 (24 h/24, gratuit). En cas d'urgence : 15 ou 112.
 
-Il s'agit de réintroduire très progressivement dans ton quotidien de petites actions en ciblant deux piliers essentiels. D'un côté, les activités qui t'apportent un sentiment de plaisir, même minime, comme écouter une musique que tu aimes ou te promener. De l'autre, les activités qui te procurent un sentiment d'accomplissement, comme ranger un tiroir ou répondre à un courrier en retard.
-
-Chaque micro-tâche réalisée, sans exigence de perfection, envoie un signal de réussite à ton cerveau et réamorce ton énergie. En te remettant doucement en mouvement à ton rythme, tu recrées un environnement nourrissant et tu multiplies les opportunités de te sentir bien.
-
-Prends le temps de valoriser chaque petite étape accomplie, car aucune action n'est insignifiante lorsque l'esprit est fatigué. Ces outils sont des supports de soutien. Si tu traverses une période difficile, consulter un·e psychologue ou ton médecin traitant reste la meilleure démarche.`
+### Sources
+1. Cuijpers, P., van Straten, A. & Warmerdam, L. (2007). Behavioral activation treatments of depression: a meta-analysis. Clinical Psychology Review. doi.org/10.1016/j.cpr.2006.11.001
+2. Dimidjian, S. et al. (2006). Randomized trial of behavioral activation, cognitive therapy, and antidepressant medication in the acute treatment of adults with major depression. Journal of Consulting and Clinical Psychology. doi.org/10.1037/0022-006x.74.4.658
+3. Dimidjian, S. et al. (2011). The origins and current status of behavioral activation treatments for depression. Annual Review of Clinical Psychology. doi.org/10.1146/annurev-clinpsy-032210-104535
+4. Dobson, K. S. et al. (2008). Randomized trial of behavioral activation, cognitive therapy, and antidepressant medication in the prevention of relapse and recurrence in major depression. Journal of Consulting and Clinical Psychology. doi.org/10.1037/0022-006x.76.3.468`
   }
 };
 
@@ -2906,7 +3007,7 @@ function clearExploreSearch() {
 function ficheTeaserHTML(slug) {
   const art = ARTICLES[slug];
   if (!art) return '';
-  const lede = (art.md.split('\n\n')[0] || '').trim();
+  const lede = (art.md.split('\n\n')[0] || '').trim().replace(REF_RE, '');
   return '<div class="article-hero fiche-teaser" role="button" tabindex="0" aria-label="Lire : ' + art.title + '" onclick="openArticleFromParcours(\'' + slug + '\')">' +
     '<div class="article-hero-content">' +
     '<span class="article-hero-badge">Comprendre</span>' +

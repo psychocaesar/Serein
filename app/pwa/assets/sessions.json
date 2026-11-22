@@ -59,7 +59,7 @@
         { "id": "s7", "title": "Rituel de déconnexion", "duration": 10, "file": "Préparer le sommeil.mp3", "fileFem": null, "desc": "Couper le fil de la journée pour préparer la nuit." },
         { "id": "s20", "title": "Relâcher le corps, couche après couche", "duration": 8, "file": "Relâcher le corps, couche après couche.mp3", "fileFem": null, "desc": "Une détente progressive pour glisser vers le sommeil." },
         { "id": "s19", "title": "Sons & silence : laisser venir la nuit", "duration": 12, "file": "Sons & silence - endormissement profond.mp3", "fileFem": null, "desc": "Te laisser porter par les sons et le silence, sans chercher à dormir." },
-        { "id": "s8", "title": "Réveils nocturnes : retrouver le calme", "duration": 18, "file": "Reveils nocturnes.mp3", "fileFem": "reveils nocturnes - retrouver le calme.mp3", "desc": "Retrouver le calme et te rendormir quand la nuit se fragmente." },
+        { "id": "s8", "title": "Réveils nocturnes : retrouver le calme", "duration": 18, "file": "Reveils nocturnes.mp3", "fileFem": "reveils nocturnes - retrouver le calme.mp3", "desc": "Quand la nuit se fragmente : accueillir l'éveil sans lutter contre lui." },
         { "id": "s21", "title": "Méditation du matin reposé", "duration": 10, "file": "Méditation du matin reposé.mp3", "fileFem": null, "desc": "Émerger en douceur et bien commencer la journée." }
       ]
     },
@@ -69,7 +69,7 @@
       "sessions": [
         { "id": "s22", "title": "La respiration naturelle", "duration": 5, "file": "La respiration naturelle.mp3", "fileFem": null, "desc": "Redécouvrir ton souffle tel qu'il est, sans le forcer." },
         { "id": "s9", "title": "Cohérence cardiaque 5 minutes", "duration": 5, "file": "Cohérence cardiaque 5 minutes.mp3", "fileFem": "Cohérence cardiaque 5 minutes.mp3", "desc": "5 minutes pour synchroniser souffle et rythme cardiaque." },
-        { "id": "s10", "title": "Respiration 4-7-8 : calme profond", "duration": 6, "file": "Respiration 4-7-8 — Calme profond.mp3", "fileFem": null, "desc": "Une technique reconnue pour activer le calme profond." },
+        { "id": "s10", "title": "Respiration 4-7-8 : calme profond", "duration": 6, "file": "Respiration 4-7-8 — Calme profond.mp3", "fileFem": null, "desc": "Inspirer 4 secondes, retenir 7, expirer 8 : un rythme lent pour t'appuyer sur ton souffle." },
         { "id": "s23", "title": "Box breathing", "duration": 6, "file": "Box breathing.mp3", "fileFem": null, "desc": "La respiration carrée : retrouver stabilité et contrôle." }
       ]
     },
