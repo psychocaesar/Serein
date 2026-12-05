@@ -13,4 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      # Dépendances nécessaires aux tests (ex. widget.test.js lit la config du
+      # plugin @capacitor/preferences pour vérifier le stockage partagé).
+      - run: npm ci
       - run: npm run harnais
