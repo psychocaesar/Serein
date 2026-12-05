@@ -112,6 +112,14 @@ const CONTROLES = `(() => {
       if (flou && flou !== 'none') { pb.push('backdrop-filter dans des colonnes CSS (invisible sous WebKit) : ' + (el.className || el.tagName)); break; }
     }
   }
+  // Lecteur : chaque ambiance entièrement visible (sur iPhone SE, « Blanc »
+  // était coupé au bord de l'écran, dans une rangée qui défilait sans le dire).
+  const rangee = document.querySelector('#player-ambiance .ambiance-btns');
+  const bords = rangee ? rangee.getBoundingClientRect() : { left: 0, right: L };
+  for (const b of document.querySelectorAll('#player-ambiance .ambiance-btn')) {
+    const r = b.getBoundingClientRect();
+    if (r.width && (r.right > Math.min(L, bords.right) + 0.5 || r.left < Math.max(0, bords.left) - 0.5)) pb.push('ambiance « ' + b.textContent.trim() + ' » coupée au bord de l’écran');
+  }
   // Minuteur : le cadran est en haut du lecteur (il remplace la pochette) et
   // ses chiffres tiennent, centrés, dans le cercle. Il s'était retrouvé sous
   // la barre Réglages / Hors ligne, chiffres décentrés par une marge fixe.

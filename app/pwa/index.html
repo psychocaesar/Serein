@@ -461,9 +461,10 @@
     /* Ambiance inline (dans le player) */
     .player-ambiance { padding: .35rem 1.5rem .15rem; }
     .player-ambiance-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: rgba(255,255,255,.4); margin-bottom: .5rem; }
-    .player-ambiance .ambiance-btns { display: flex; flex-wrap: nowrap; gap: .4rem; overflow-x: auto; margin-bottom: .5rem; padding-bottom: .15rem; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-    .player-ambiance .ambiance-btns::-webkit-scrollbar { display: none; }
-    .player-ambiance .ambiance-btn { flex: 0 0 auto; }
+    /* Les six ambiances se partagent la largeur : sur iPhone SE, la rangée défilante
+       coupait « Blanc » sans rien indiquer de ce qui restait à droite. */
+    .player-ambiance .ambiance-btns { display: flex; flex-wrap: nowrap; gap: .4rem; margin-bottom: .5rem; padding-bottom: .15rem; }
+    .player-ambiance .ambiance-btn { flex: 1 1 0; min-width: 0; max-width: 76px; padding-left: .2rem; padding-right: .2rem; }
     .player-ambiance .ambiance-volume-wrap { margin-bottom: .25rem; }
 
     /* Toolbar bas */
