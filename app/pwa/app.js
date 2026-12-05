@@ -1233,6 +1233,9 @@ const RESTER_ENCORE_MIN = 5;
 
 function resterEncore() {
   haptic('light');
+  // L'ambiance a pu s'éteindre en fondu entre-temps (fin de nuit) : elle
+  // reprend, puisqu'elle est toujours sélectionnée.
+  if (currentAmbiance && ambianceAudio.paused) { resumeAmbianceCtx(); ambianceAudio.play().catch(() => {}); }
   startTimer(RESTER_ENCORE_MIN);
 }
 
@@ -3272,7 +3275,7 @@ function renderProgramOverlayContent(programId) {
     p.days.forEach((d, i) => { html += dayRowHTML(i + 1, dayTitleOf(d.sessionId), 'future'); });
     html += '</div>';
   } else if (doneCount >= total) {
-    html += `<div class="program-done"><div class="program-done-em"><svg class="icone" aria-hidden="true"><use href="#i-feuille"/></svg></div><h2>Programme terminé</h2><p>Tu as traversé les ${total} jours. Tu peux le recommencer quand tu veux, ou en choisir un autre.</p><button class="btn btn-ghost" onclick="restartProgram('${p.id}')">↩ Recommencer</button></div>`;
+    html += `<div class="program-done"><div class="program-done-em"><svg class="icone" aria-hidden="true"><use href="#i-feuille"/></svg></div><h2>Programme terminé</h2><p>Tu as traversé les ${total} jours. Tu peux le recommencer quand tu veux, ou en choisir un autre.</p><button class="btn btn-ghost" onclick="restartProgram('${p.id}')">↩\uFE0E Recommencer</button></div>`;
   } else {
     html += `<div class="program-progress"><div class="program-progress-track"><div class="program-progress-fill" style="width:${doneCount / total * 100}%"></div></div><span class="program-progress-label">Jour ${doneCount + 1} sur ${total}</span></div>`;
     html += '<div class="program-days">';
@@ -3705,7 +3708,7 @@ function showGuideResult(entry) {
 
   const restartBtn = document.createElement('button');
   restartBtn.className = 'guide-restart';
-  restartBtn.textContent = '↩ Recommencer';
+  restartBtn.textContent = '↩\uFE0E Recommencer';
   restartBtn.setAttribute('aria-label', 'Recommencer le guide');
   restartBtn.addEventListener('click', restartGuide);
   wrap.appendChild(restartBtn);
@@ -4285,7 +4288,7 @@ async function initGuide() {
     await delay(400);
     addChoices([
       { label: '✓ Oui, continue', value: 'resume' },
-      { label: '↩ Recommencer', value: 'restart'  }
+      { label: '↩\uFE0E Recommencer', value: 'restart'  }
     ], async (v) => {
       clearChoices();
       if (v === 'resume') {
@@ -4368,7 +4371,7 @@ async function onMoodChoice(value) {
     await delay(600);
     addChoices([
       { label: '▶ Lancer la pause', value: 'launch_obs' },
-      { label: '↩ Choisir quand même', value: 'back'   }
+      { label: '↩\uFE0E Choisir quand même', value: 'back'   }
     ], (v) => {
       clearChoices();
       if (v === 'launch_obs') {
@@ -4429,7 +4432,7 @@ async function showRestartError() {
   await delay(400);
   addBotBubble("Quelque chose s'est mal passé. On recommence ?");
   await delay(400);
-  addChoices([{ label: '↩ Recommencer', value: 'restart' }], () => { restartGuide(); });
+  addChoices([{ label: '↩\uFE0E Recommencer', value: 'restart' }], () => { restartGuide(); });
 }
 
 async function onDurationChoice(value) {

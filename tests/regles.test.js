@@ -201,6 +201,16 @@ test('accessibilité : un symbole posé par app.js (▶ ⬇ ✓ ✕ ↩) a toujo
   });
 });
 
+// iOS dessine ↩ en emoji bleu (vu sur simulateur, bouton « Rejouer ») : le
+// sélecteur de variante texte U+FE0E le force en simple signe typographique,
+// le seul toléré par la charte (une seule famille d'icônes, pas d'emoji).
+test('↩ toujours suivi du sélecteur texte (sinon emoji bleu sur iOS)', () => {
+  for (const [nom, src] of [['index.html', indexHtml], ['app.js', appJs]]) {
+    const fautifs = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /↩(?!︎|\\uFE0E|&#xFE0E;)/i.test(l));
+    assert.deepStrictEqual(fautifs.map(([n, l]) => `${nom}:${n} ${l.trim().slice(0, 60)}`), []);
+  }
+});
+
 test('accessibilité : les toasts sont annoncés et les choix exclusifs exposent leur état', () => {
   assert.match(appJs, /function showActionToast[\s\S]*?setAttribute\('role', 'status'\)/);
   const choix = appJs.match(/const CHOIX_SELECTEUR = '([^']+)'/);
