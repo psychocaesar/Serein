@@ -20,3 +20,5 @@ app/android/.idea/
 
 # Planche de captures du harnais (npm run captures)
 captures/
+# Aperçu des visuels des stores (npm run vitrine)
+vitrine/

@@ -43,6 +43,17 @@ fastlane/
   dupliquées volontairement (formats/limites différents entre stores), à
   garder synchronisées si le texte change.
 
+## Captures d'écran : générées, pas retouchées à la main
+
+`npm run vitrine` refait les cinq visuels (titre + vrai écran de l'app dans un
+cadre) pour l'iPhone 6,9" et 6,1", l'iPad 13" et Android, dans `vitrine/`
+(aperçu, non versionné). `npm run vitrine -- --ecrire` remplace en plus les
+captures de `fastlane/`. Le nombre de séances et de parcours des titres est
+relu dans `sessions.json` : à relancer à chaque version qui ajoute des
+séances ou un parcours (les stores refusent des captures qui ne reflètent
+pas l'app publiée). Textes et écrans : tableau `VISUELS` de
+`scripts/vitrine-stores.mjs`.
+
 ## Pas encore fait
 
 - **`android/fr-FR/images/featureGraphic.png`** (bannière 1024×500 Play

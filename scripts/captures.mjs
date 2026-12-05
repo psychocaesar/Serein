@@ -69,7 +69,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg' };
 
-function demarrerServeur() {
+export function demarrerServeur() {
   const serveur = createServer(async (req, res) => {
     const chemin = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     const fichier = normalize(join(PWA, chemin === '/' ? 'index.html' : chemin));
