@@ -958,7 +958,12 @@
     .player-screen[data-parcours="timer"] .player-bg { background: linear-gradient(135deg, #0d1f1a, #1a3d32, #2a5a48) !important; }
     .timer-countdown { font-size: 4rem; font-weight: 200; color: #fff; letter-spacing: .05em; text-align: center; font-variant-numeric: tabular-nums; }
     .timer-total { font-size: .85rem; color: rgba(255,255,255,.4); text-align: center; margin-top: .35rem; }
-    .timer-progress-ring { margin: 1.5rem auto; display: block; }
+    /* Cadran du minuteur : au centre de l'espace laissé par la pochette, chiffres centrés dans le cercle. */
+    .timer-display { flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; padding: 1rem 0; }
+    .timer-cadran { position: relative; width: 220px; height: 220px; }
+    .timer-progress-ring { display: block; }
+    .timer-cadran-texte { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .timer-cadran .timer-countdown { font-size: 3.1rem; }
     .timer-ring-bg { stroke: rgba(255,255,255,.1); fill: none; }
     .timer-ring-fill { stroke: rgba(255,255,255,.85); fill: none; stroke-linecap: round; transition: stroke-dashoffset .9s linear; transform-origin: center; transform: rotate(-90deg); }
     #timer-display { flex: 1; display: none; flex-direction: column; align-items: center; justify-content: center; }
@@ -1189,6 +1194,21 @@
         </div>
       </div>
 
+      <!-- Minuteur libre : prend la place de la pochette (startTimer), dans le même bloc. -->
+      <div id="timer-display" class="timer-display" style="display:none;">
+        <div class="timer-cadran">
+          <svg class="timer-progress-ring" width="220" height="220" viewBox="0 0 220 220" aria-hidden="true">
+            <circle class="timer-ring-bg" cx="110" cy="110" r="96" stroke-width="6"/>
+            <circle class="timer-ring-fill" id="timer-ring" cx="110" cy="110" r="96" stroke-width="6"
+              stroke-dasharray="603" stroke-dashoffset="0"/>
+          </svg>
+          <div class="timer-cadran-texte">
+            <div class="timer-countdown" id="timer-countdown">0:00</div>
+            <div class="timer-total" id="timer-total"></div>
+          </div>
+        </div>
+      </div>
+
       <!-- Infos -->
       <div class="player-info">
         <h2 id="player-title">Aucune séance</h2>
@@ -1253,17 +1273,6 @@
       </div>
     </div>
 
-
-    <!-- Timer display (shown instead of artwork in timer mode) -->
-    <div id="timer-display" style="display:none; flex-direction:column; align-items:center; justify-content:center; flex:1;">
-      <svg class="timer-progress-ring" width="220" height="220" viewBox="0 0 220 220">
-        <circle class="timer-ring-bg" cx="110" cy="110" r="96" stroke-width="6"/>
-        <circle class="timer-ring-fill" id="timer-ring" cx="110" cy="110" r="96" stroke-width="6"
-          stroke-dasharray="603" stroke-dashoffset="0"/>
-      </svg>
-      <div class="timer-countdown" id="timer-countdown" style="margin-top:-160px; position:relative; z-index:1;">0:00</div>
-      <div class="timer-total" id="timer-total"></div>
-    </div>
 
     <!-- Écran de fin -->
     <div class="complete-screen" id="complete-screen">

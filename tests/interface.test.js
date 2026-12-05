@@ -210,7 +210,7 @@ test('cartes de séance : compactes, sans redite du parcours dans sa propre fich
 // ── Lecteur, respiration ──
 
 test('lecteur : le signalement est rangé dans les réglages, pas dans la barre du bas', () => {
-  const barre = bloc('<div class="player-toolbar">', '<!-- Timer display');
+  const barre = bloc('<div class="player-toolbar">', '<!-- Écran de fin -->');
   assert.doesNotMatch(barre, /openReportSheet/);
   const reglages = bloc('<div class="player-options-sheet" id="options-sheet">', '<!-- ACCUEIL -->');
   assert.match(reglages, /openReportSheet\(\)/);

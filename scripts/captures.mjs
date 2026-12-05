@@ -61,6 +61,8 @@ const ECRANS = [
   { id: 'pratique', nom: 'Ta pratique', action: `openPratique()` },
   { id: 'respiration', nom: 'Respiration guidée', action: `openBreathing()` },
   { id: 'minuteur', nom: 'Minuteur', action: `openTimerSheet()` },
+  // Minuteur lancé (20 min : les chiffres les plus larges) : le cadran remplace la pochette.
+  { id: 'minuteur-en-cours', nom: 'Minuteur en cours', action: `startTimer(20)`, attente: 2200 },
   // Le don n'existe qu'en natif : on simule le module Stripe juste le temps d'ouvrir l'écran.
   { id: 'don', nom: 'Don', action: `(() => { window.Capacitor = { isNativePlatform: () => false, Plugins: { Stripe: {} } }; openDon(); })()` },
 ];
@@ -109,6 +111,18 @@ const CONTROLES = `(() => {
       const flou = ce.backdropFilter || ce.webkitBackdropFilter;
       if (flou && flou !== 'none') { pb.push('backdrop-filter dans des colonnes CSS (invisible sous WebKit) : ' + (el.className || el.tagName)); break; }
     }
+  }
+  // Minuteur : le cadran est en haut du lecteur (il remplace la pochette) et
+  // ses chiffres tiennent, centrés, dans le cercle. Il s'était retrouvé sous
+  // la barre Réglages / Hors ligne, chiffres décentrés par une marge fixe.
+  const cadran = document.querySelector('#timer-display .timer-progress-ring');
+  if (cadran && cadran.getBoundingClientRect().height) {
+    const c = cadran.getBoundingClientRect();
+    const t = document.getElementById('timer-countdown').getBoundingClientRect();
+    const titre = document.getElementById('player-title').getBoundingClientRect();
+    if (c.top > titre.top) pb.push('minuteur : le cadran est sous le titre au lieu de remplacer la pochette');
+    if (Math.abs((t.top + t.bottom) / 2 - (c.top + c.bottom) / 2) > c.height * 0.12) pb.push('minuteur : chiffres décentrés verticalement dans le cercle');
+    if (t.width > c.width * 0.75) pb.push('minuteur : chiffres trop larges pour le cercle (' + Math.round(t.width) + ' px sur ' + Math.round(c.width) + ')');
   }
   // Écran de fin : ses boutons doivent se voir sans défiler, même sur iPhone SE.
   for (const b of document.querySelectorAll('.complete-screen.visible button')) {
