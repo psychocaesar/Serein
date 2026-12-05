@@ -19,9 +19,11 @@ const SHIM = `
 globalThis.__d = {
   afficherInvitationDon, preparerDemandeAvis, demanderAvisAuRetour,
   DON_INVITATION_SEUIL, STORE_REVIEW_SEUIL,
+  finNocturne, maybeShowReminderPrompt, REMINDER_PROMPT_SEEN_KEY, REMINDER_REPORTE_KEY,
+  seance: s => { currentSession = s; },
 };`;
 
-function charger(donnees = {}) {
+function charger(donnees = {}, quand = new Date(2026, 10, 7, 12)) {
   const store = new Map(Object.entries(donnees));
   const localStorage = {
     getItem: k => (store.has(k) ? store.get(k) : null),
@@ -43,7 +45,7 @@ function charger(donnees = {}) {
     getPlatform: () => 'android',
     Plugins: { InAppReview: { requestReview: () => { avis.demandes++; return Promise.resolve(); } } },
   };
-  const clock = createFakeClock(new Date(2026, 10, 7, 12).getTime());
+  const clock = createFakeClock(quand.getTime());
   const { sandbox } = createSandbox({ clock, localStorage, document, Capacitor });
   vm.createContext(sandbox);
   vm.runInContext(src + '\n' + SHIM, sandbox, { filename: 'app.js' });
@@ -114,4 +116,58 @@ test('avis sur le store : branchements (fin → préparation, fermeture du playe
   // Jamais déclenchée par la réponse au retour de séance (règle Google Play).
   const retour = src.match(/function showCompletionFeedback\(\) \{[\s\S]*?\n\}/)[0];
   assert.ok(!/demanderAvis|requestReview|preparerDemandeAvis/.test(retour));
+});
+
+// ── Fin de séance nocturne ──
+// Après une séance du parcours Sommeil, ou entre 22 h et 6 h : aucune
+// sollicitation sur l'écran de fin (chercher à dormir entretient l'insomnie ;
+// une question ou une demande d'avis à 3 h du matin va dans le même sens).
+const a = (h, parcours) => {
+  const { D } = charger({}, new Date(2026, 10, 7, h, 30));
+  D.seance({ id: 'x', title: 't', parcours });
+  return D.finNocturne();
+};
+
+test('fin nocturne : parcours Sommeil à toute heure, les autres entre 22 h et 6 h', () => {
+  assert.strictEqual(a(12, 'Sommeil'), true, 'une séance Sommeil en plein jour reste une fin calme');
+  assert.strictEqual(a(12, 'Premiers pas'), false);
+  assert.strictEqual(a(21, 'Anxiété'), false);
+  assert.strictEqual(a(22, 'Anxiété'), true);
+  assert.strictEqual(a(3, 'Concentration'), true);
+  assert.strictEqual(a(5, 'Premiers pas'), true);
+  assert.strictEqual(a(6, 'Premiers pas'), false);
+});
+
+test('fin nocturne : ni question, ni don, ni avis ; l\'ambiance s\'éteint seule', () => {
+  const fin = src.slice(src.indexOf("audio.addEventListener('ended'"), src.indexOf('// ── FIN DE SÉANCE NOCTURNE'));
+  assert.match(fin, /if \(nuit\) \{[\s\S]*?complete-don[\s\S]*?\} else \{[\s\S]*?showCompletionFeedback\(\)[\s\S]*?afficherInvitationDon\(\)[\s\S]*?\}/,
+    'la question et l\'invitation au don ne passent que hors de la nuit');
+  assert.match(fin, /if \(!nuit\) preparerDemandeAvis\(\)/, 'pas de demande d\'avis après une séance de nuit');
+  assert.match(fin, /if \(nuit && currentAmbiance[^\n]*\{\s*sleepTimerId = setTimeout\(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN/,
+    'l\'ambiance doit s\'éteindre seule après une séance de nuit');
+});
+
+test('rappel : reporté, pas perdu, quand la 2e séance se termine la nuit', () => {
+  const { D, store } = charger({ 'serein-stats': JSON.stringify({ sessions: 2 }) });
+  D.maybeShowReminderPrompt(true);
+  assert.strictEqual(store.get(D.REMINDER_PROMPT_SEEN_KEY), undefined, 'rien de proposé la nuit');
+  assert.strictEqual(store.get(D.REMINDER_REPORTE_KEY), 'true');
+  store.set('serein-stats', JSON.stringify({ sessions: 4 }));
+  D.maybeShowReminderPrompt(false);
+  assert.strictEqual(store.get(D.REMINDER_PROMPT_SEEN_KEY), 'true', 'proposé à la séance de jour suivante');
+  assert.strictEqual(store.get(D.REMINDER_REPORTE_KEY), undefined);
+});
+
+test('rappel : sans report, toujours seulement à la 2e ou 3e séance', () => {
+  const { D, store } = charger({ 'serein-stats': JSON.stringify({ sessions: 5 }) });
+  D.maybeShowReminderPrompt(false);
+  assert.strictEqual(store.get(D.REMINDER_PROMPT_SEEN_KEY), undefined);
+});
+
+test('lecteur : écran noir et « Rester encore » présents et branchés', () => {
+  assert.match(indexHtml, /<div class="ecran-noir" id="ecran-noir" hidden role="button"[^>]*onclick="desactiverEcranNoir\(\)"/);
+  assert.match(indexHtml, /onclick="activerEcranNoir\(\)" aria-label="Écran noir/);
+  const actions = indexHtml.match(/<div class="complete-actions">[\s\S]*?<\/div>/)[0];
+  assert.match(actions, /id="complete-rester"[^>]*onclick="resterEncore\(\)"/, '« Rester encore » parmi les actions de fin, après le bouton principal');
+  assert.match(src, /function closePlayer\(\) \{[\s\S]*?desactiverEcranNoir\(\);/, 'fermer le lecteur rallume l\'écran');
 });

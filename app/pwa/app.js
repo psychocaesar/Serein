@@ -835,6 +835,8 @@ function closePlayer() {
   if (audio.ended) demanderAvisAuRetour(); else avisAuRetour = false;
 
   clearSleepTimer(); // annule toute minuterie d'extinction en cours
+  appliquerFinNocturne(false);
+  desactiverEcranNoir();
 
   // Clean up timer if active. Le setTimeout de démarrage doit être annulé lui
   // aussi : fermer le player dans la seconde et demie suivant le lancement
@@ -992,6 +994,7 @@ function launchPlayer(id, title, parcours, duration, filename, voice, artwork, r
   currentOfflineFilename = filename;
   pendingResumeTime = (typeof resumeAt === 'number' && resumeAt > 0) ? resumeAt : null;
   resetSleepTimer(); // nouvelle séance : repart sur « Illimité »
+  appliquerFinNocturne(false);
   // Sort du mode minuteur libre : sans ça, timerTotalSeconds gardait la durée
   // du dernier minuteur pour toute la session, et « Rejouer » sur une séance
   // guidée relançait un minuteur silencieux au lieu de la séance.
@@ -1173,16 +1176,65 @@ audio.addEventListener('ended', () => {
   document.getElementById('complete-screen').classList.add('visible');
   if (currentSession) document.getElementById('complete-title').textContent = currentSession.title;
   recordCompletion();
-  // Feedback de fin pour toutes les séances (sauf la mini-séance d'observation
-  // du guide, qui enchaîne sur sa propre conversation).
-  if (currentSession && currentSession.id !== 'observation') showCompletionFeedback();
-  if (currentSession && currentSession.id !== 'observation' && currentSession.id !== 'intro') afficherInvitationDon();
+  const nuit = finNocturne();
+  appliquerFinNocturne(nuit);
+  const ordinaire = currentSession && currentSession.id !== 'observation' && currentSession.id !== 'intro';
+  // La nuit, aucune sollicitation : ni question, ni invitation, ni demande
+  // d'avis. Le don et l'avis reviennent d'eux-mêmes à une séance de jour
+  // (seuils en « au moins »), le rappel est reporté (maybeShowReminderPrompt).
+  if (nuit) {
+    const don = document.getElementById('complete-don');
+    if (don) don.style.display = 'none';
+  } else {
+    // Feedback de fin pour toutes les séances (sauf la mini-séance d'observation
+    // du guide, qui enchaîne sur sa propre conversation).
+    if (currentSession && currentSession.id !== 'observation') showCompletionFeedback();
+    if (currentSession && ordinaire) afficherInvitationDon();
+  }
+  const rester = document.getElementById('complete-rester');
+  if (rester) rester.hidden = !ordinaire;
   const jourDeProgramme = programDayInProgress;
   if (programDayInProgress) { completeProgramDay(); programDayInProgress = null; }
   preparerSuiteFin(jourDeProgramme);
-  maybeShowReminderPrompt();
-  preparerDemandeAvis(); // la fenêtre s'ouvrira au retour à l'accueil (closePlayer)
+  maybeShowReminderPrompt(nuit);
+  if (!nuit) preparerDemandeAvis(); // la fenêtre s'ouvrira au retour à l'accueil (closePlayer)
+  // L'ambiance accompagne l'écran de fin ; après une séance de nuit, elle
+  // s'éteint d'elle-même en fondu au lieu de tourner jusqu'au matin
+  // (sauf si une minuterie « S'arrêter après » a été choisie : elle prime).
+  if (nuit && currentAmbiance && !ambianceAudio.paused && !sleepTimerId) {
+    sleepTimerId = setTimeout(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN * 60 * 1000);
+  }
 });
+
+// ── FIN DE SÉANCE NOCTURNE ──
+// Après une séance du parcours Sommeil, ou toute séance finie entre 22 h et
+// 6 h : écran sombre, aucune sollicitation, ambiance qui s'éteint seule.
+// Chercher à dormir entretient l'insomnie (voir CLAUDE.md) ; un écran qui
+// pose une question ou demande un avis à 3 h du matin va dans le même sens.
+const AMBIANCE_FIN_NUIT_MIN = 20;
+
+function finNocturne() {
+  if (currentSession && currentSession.parcours === 'Sommeil') return true;
+  const h = getCurrentHour();
+  return h >= 22 || h < 6;
+}
+
+function appliquerFinNocturne(nuit) {
+  const ecran = document.getElementById('player-screen');
+  if (ecran) ecran.classList.toggle('fin-nuit', nuit);
+  const sous = document.querySelector('#complete-screen .complete-subtitle');
+  if (sous) sous.textContent = nuit ? 'Reste là autant que tu veux. Rien d\'autre à faire.' : 'Prends un instant avant de continuer.';
+}
+
+// ── RESTER ENCORE UN MOMENT ──
+// Prolonge la pratique en silence (l'ambiance continue si elle était
+// active), avec la cloche du minuteur libre au début et à la fin.
+const RESTER_ENCORE_MIN = 5;
+
+function resterEncore() {
+  haptic('light');
+  startTimer(RESTER_ENCORE_MIN);
+}
 
 // ── REPRISE DE LECTURE ──
 // La position est sauvegardée pendant l'écoute ; une carte « Reprendre »
@@ -1383,6 +1435,22 @@ function fmt(s) {
   if (!s || isNaN(s)) return '0:00';
   const m = Math.floor(s / 60), sec = Math.floor(s % 60);
   return m + ':' + String(sec).padStart(2, '0');
+}
+
+// ── ÉCRAN NOIR ──
+// Noir complet par-dessus le lecteur (la lecture continue) : la nuit, ou
+// quand on ne doit pas regarder le téléphone (marche, yeux fermés). Toucher
+// l'écran le rallume.
+function activerEcranNoir() {
+  const noir = document.getElementById('ecran-noir');
+  if (!noir) return;
+  noir.hidden = false;
+  haptic('light');
+}
+
+function desactiverEcranNoir() {
+  const noir = document.getElementById('ecran-noir');
+  if (noir) noir.hidden = true;
 }
 
 function replaySession() {
@@ -2293,14 +2361,19 @@ async function cancelReminder() {
 // plutôt que de le laisser dormir dans les Réglages où seuls les utilisateurs
 // déjà convaincus le trouveraient. Une seule fois, quelle que soit la réponse.
 const REMINDER_PROMPT_SEEN_KEY = 'serein-reminder-prompt-vue';
+const REMINDER_REPORTE_KEY = 'serein-reminder-prompt-reporte';
 
-function maybeShowReminderPrompt() {
+function maybeShowReminderPrompt(nuit = false) {
   try {
     if (localStorage.getItem('serein-reminder-enabled') === 'true') return; // déjà activé
     if (localStorage.getItem(REMINDER_PROMPT_SEEN_KEY)) return; // déjà proposé une fois
     if (!(typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform())) return; // notifications natives seulement
     const s = getStats();
-    if (s.sessions !== 2 && s.sessions !== 3) return;
+    const reporte = localStorage.getItem(REMINDER_REPORTE_KEY) === 'true';
+    if (s.sessions !== 2 && s.sessions !== 3 && !reporte) return;
+    // 2e ou 3e séance finie la nuit : la proposition attend la prochaine séance de jour.
+    if (nuit) { localStorage.setItem(REMINDER_REPORTE_KEY, 'true'); return; }
+    localStorage.removeItem(REMINDER_REPORTE_KEY);
     localStorage.setItem(REMINDER_PROMPT_SEEN_KEY, 'true'); // qu'on accepte ou refuse, on ne redemande plus
     setTimeout(showReminderPromptToast, 2500); // laisse respirer l'écran de fin avant de proposer
   } catch(e) {}

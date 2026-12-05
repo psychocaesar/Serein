@@ -538,6 +538,19 @@
     .btn-fin-discret { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; padding: .65rem 1.25rem; font-size: .85rem; font-weight: 600; font-family: inherit; cursor: pointer; }
     .complete-programme { font-size: .85rem; line-height: 1.5; color: rgba(255,255,255,.7); margin-bottom: .25rem; }
     .complete-programme[hidden] { display: none; }
+    /* Rester encore un moment : simple lien, pour ne pas concurrencer le bouton principal. */
+    .complete-rester { background: none; border: none; color: rgba(255,255,255,.6); font: inherit; font-size: .85rem; padding: .35rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    .complete-rester[hidden] { display: none; }
+    /* Fin de séance nocturne (finNocturne) : tout s'assombrit, rien ne sollicite. */
+    .player-screen.fin-nuit .player-bg { background: #050a08 !important; }
+    .player-screen.fin-nuit .player-bg-overlay { background: rgba(0,0,0,.55); }
+    .player-screen.fin-nuit .complete-screen { opacity: .7; }
+    .player-screen.fin-nuit .btn-fin { background: rgba(255,255,255,.08); color: rgba(255,255,255,.8); border: 1px solid rgba(255,255,255,.14); }
+    /* Écran noir : par-dessus le lecteur (z-index interne), sous les fenêtres ouvertes depuis le lecteur (270). */
+    .ecran-noir { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; align-items: flex-end; justify-content: center; padding-bottom: max(3rem, env(safe-area-inset-bottom, 0px)); cursor: pointer; }
+    .ecran-noir[hidden] { display: none; }
+    .ecran-noir p { color: rgba(255,255,255,.35); font-size: .85rem; animation: ecranNoirIndice 5s ease forwards; }
+    @keyframes ecranNoirIndice { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
     /* L'en-tête « En écoute » n'a plus lieu d'être une fois la séance finie. */
     .player-inner:has(.complete-screen.visible) .player-header-label { visibility: hidden; }
     .complete-actions { display: flex; flex-direction: column; gap: .75rem; width: 100%; margin-top: 1.25rem; }
@@ -1149,6 +1162,8 @@
 <div class="player-screen" id="player-screen" role="dialog" aria-modal="true">
   <div class="player-bg" id="player-bg"></div>
   <div class="player-bg-overlay"></div>
+  <!-- Écran noir (activerEcranNoir) : la lecture continue dessous. -->
+  <div class="ecran-noir" id="ecran-noir" hidden role="button" tabindex="0" aria-label="Rallumer l'écran" onclick="desactiverEcranNoir()" onkeydown="if(event.key==='Enter'||event.key===' ')desactiverEcranNoir()"><p>Touche l'écran pour le rallumer</p></div>
   <audio id="audio-engine" preload="metadata"></audio>
   <audio id="ambiance-engine" loop preload="none"></audio>
   <audio id="timer-engine" preload="none"></audio>
@@ -1160,7 +1175,9 @@
         <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
       <span class="player-header-label" id="player-header-label">En écoute</span>
-      <div style="width:40px;"></div>
+      <button class="player-back-btn" onclick="activerEcranNoir()" aria-label="Écran noir : la lecture continue, touche pour rallumer">
+        <svg class="icone" aria-hidden="true"><use href="#i-lune"/></svg>
+      </button>
     </div>
 
     <!-- Contenu principal (séance) -->
@@ -1269,6 +1286,7 @@
         <p class="complete-programme" id="complete-programme" hidden></p>
         <button class="btn-fin" id="complete-suite" onclick="suiteApresFin()">Terminer</button>
         <button class="btn-outline-white" onclick="replaySession()" aria-label="Rejouer la séance">↩ Rejouer</button>
+        <button class="complete-rester" id="complete-rester" type="button" onclick="resterEncore()">Rester encore 5 minutes en silence</button>
       </div>
     </div>
 
