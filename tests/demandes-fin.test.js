@@ -143,8 +143,8 @@ test('fin nocturne : ni question, ni don, ni avis ; l\'ambiance s\'éteint seule
   assert.match(fin, /if \(nuit\) \{[\s\S]*?complete-don[\s\S]*?\} else \{[\s\S]*?showCompletionFeedback\(\)[\s\S]*?afficherInvitationDon\(\)[\s\S]*?\}/,
     'la question et l\'invitation au don ne passent que hors de la nuit');
   assert.match(fin, /if \(!nuit\) preparerDemandeAvis\(\)/, 'pas de demande d\'avis après une séance de nuit');
-  assert.match(fin, /if \(nuit && currentAmbiance[^\n]*\{\s*sleepTimerId = setTimeout\(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN/,
-    'l\'ambiance doit s\'éteindre seule après une séance de nuit');
+  assert.match(fin, /programmerExtinctionAmbiance\(nuit\)/, 'l\'ambiance doit s\'éteindre seule après une séance de nuit');
+  assert.match(src, /function programmerExtinctionAmbiance\(nuit\) \{\s*if \(nuit && currentAmbiance[^\n]*\{\s*sleepTimerId = setTimeout\(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN/);
 });
 
 test('rappel : reporté, pas perdu, quand la 2e séance se termine la nuit', () => {

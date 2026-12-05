@@ -95,3 +95,90 @@ test('lancer une séance guidée sort du mode minuteur (« Rejouer » ne relance
 
   T.closePlayer();
 });
+
+// ── Minuteur sur son MP3 : une seule cloche de fin, et pratique écourtée ──
+// Les MP3 timer-Nmin.mp3 portent la cloche de fin ~6,2 s avant leur fin.
+// L'app en jouait une deuxième ~8 s plus tard (écran encore à 0:08 à la
+// première). Le décompte suit maintenant l'horloge du fichier.
+function sandboxMinuteur(heure = 12) {
+  const { createSandbox: cs, createStub, createFakeClock } = require('./harness');
+  const clk = createFakeClock(new Date(2026, 10, 7, heure).getTime());
+  const store = new Map();
+  const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
+  const stub = createStub();
+  const engine = { duration: 299.54, currentTime: 0, paused: true, src: '', load() {}, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } };
+  const ecran = { classList: { set: new Set(), toggle(c, v) { v ? this.set.add(c) : this.set.delete(c); }, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } }, style: {}, dataset: {} };
+  const elements = { 'timer-engine': engine, 'player-screen': ecran };
+  const document = new Proxy(stub, { get: (t, p) => (p === 'getElementById' ? id => elements[id] || stub : stub[p]) });
+  // Sons créés par app.js (new Audio) : on note ceux qui sont joués.
+  const joues = [];
+  function Audio(src) {
+    const objet = { src: src || '', currentTime: 0, play() { joues.push(this.src); return Promise.resolve(); } };
+    return new Proxy(objet, { get: (t, p) => (p in t ? t[p] : stub[p]), set: (t, p, v) => { t[p] = v; return true; } });
+  }
+  const { sandbox: sb } = cs({ clock: clk, localStorage, document, Audio });
+  vm.createContext(sb);
+  vm.runInContext(src + '\n' + SHIM + `
+;globalThis.__timers.stats = () => getStats();`, sb, { filename: 'app.js' });
+  const cloches = () => joues.filter(u => /cloche\.mp3$/.test(u)).length;
+  return { M: sb.__timers, clk, engine, store, ecran, cloches };
+}
+
+test('minuteur : le décompte suit le MP3 et arrive à 0:00 sur sa cloche de fin', () => {
+  const { M, clk, engine } = sandboxMinuteur();
+  M.startTimer(5);
+  clk.tick(1500);
+  engine.currentTime = 1.5;
+  clk.tick(1000);
+  assert.strictEqual(M.state().secondsLeft, 299, 'affiche bien ~5:00 au départ');
+  engine.currentTime = 299.54 - 6.2 - 0.5;   // une demi-seconde avant la cloche du fichier
+  clk.tick(1000);
+  assert.ok(M.state().secondsLeft >= 1, 'pas encore fini avant la cloche du fichier');
+  engine.currentTime = 299.54 - 6.2;          // la cloche du fichier sonne
+  clk.tick(1000);
+  assert.strictEqual(M.state().secondsLeft, 0, '0:00 au moment de la cloche du fichier');
+  assert.strictEqual(M.state().running, false);
+  M.closePlayer();
+});
+
+test('minuteur : une seule cloche de fin (celle du MP3), pas de deuxième jouée par l\'app', () => {
+  const { M, clk, engine, cloches } = sandboxMinuteur();
+  const avant = cloches();
+  M.startTimer(5);
+  clk.tick(1500);
+  engine.currentTime = 299.54 - 6.2;
+  clk.tick(310 * 1000);                       // au-delà des 5 min à l'horloge murale aussi
+  assert.strictEqual(cloches() - avant, 0, 'l\'app ne doit pas rejouer une cloche par-dessus celle du fichier');
+  M.closePlayer();
+});
+
+test('minuteur arrêté avant la fin : les minutes faites comptent, sans compter une séance', () => {
+  const { M, clk, engine } = sandboxMinuteur();
+  M.startTimer(20);
+  clk.tick(1500);
+  engine.currentTime = 12 * 60 + 30;          // 12 min 30 de pratique
+  M.closePlayer();
+  const s = M.stats();
+  assert.strictEqual(s.minutes, 12, 'les minutes réellement faites');
+  assert.strictEqual(s.sessions || 0, 0, 'pas une séance terminée de plus');
+  assert.ok(Array.isArray(s.jours) && s.jours.length === 1, 'le jour compte comme jour de pratique');
+});
+
+test('minuteur arrêté avant 2 minutes : rien n\'est compté', () => {
+  const { M, clk, engine } = sandboxMinuteur();
+  M.startTimer(10);
+  clk.tick(1500);
+  engine.currentTime = 90;
+  M.closePlayer();
+  assert.strictEqual(M.stats().minutes || 0, 0);
+});
+
+test('minuteur fini la nuit : fin de nuit, comme une séance guidée', () => {
+  const { M, clk, engine, ecran } = sandboxMinuteur(23);
+  M.startTimer(5);
+  clk.tick(1500);
+  engine.currentTime = 299.54 - 6.2;
+  clk.tick(4000);
+  assert.ok(ecran.classList.contains('fin-nuit'), 'écran de fin assombri à 23 h');
+  M.closePlayer();
+});

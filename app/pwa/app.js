@@ -838,6 +838,17 @@ function closePlayer() {
   appliquerFinNocturne(false);
   desactiverEcranNoir();
 
+  // Minuteur arrêté avant la fin : les minutes réellement faites comptent
+  // (à partir de 2), comme un jour de pratique — sans compter une séance de
+  // plus. Un jour manqué ne fait rien perdre ; un minuteur écourté non plus.
+  if (timerTotalSeconds > 0 && !timerComptabilise) {
+    const minutes = Math.floor(minuteurEcoule() / 60);
+    if (minutes >= MINUTEUR_MINUTES_COMPTEES) {
+      timerComptabilise = true;
+      try { enregistrerPratique(minutes, new Date(), { seance: false }); } catch(e) {}
+    }
+  }
+
   // Clean up timer if active. Le setTimeout de démarrage doit être annulé lui
   // aussi : fermer le player dans la seconde et demie suivant le lancement
   // laissait sinon ce timeout créer un setInterval APRÈS le nettoyage —
@@ -1202,9 +1213,7 @@ audio.addEventListener('ended', () => {
   // L'ambiance accompagne l'écran de fin ; après une séance de nuit, elle
   // s'éteint d'elle-même en fondu au lieu de tourner jusqu'au matin
   // (sauf si une minuterie « S'arrêter après » a été choisie : elle prime).
-  if (nuit && currentAmbiance && !ambianceAudio.paused && !sleepTimerId) {
-    sleepTimerId = setTimeout(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN * 60 * 1000);
-  }
+  programmerExtinctionAmbiance(nuit);
 });
 
 // ── FIN DE SÉANCE NOCTURNE ──
@@ -1214,10 +1223,22 @@ audio.addEventListener('ended', () => {
 // pose une question ou demande un avis à 3 h du matin va dans le même sens.
 const AMBIANCE_FIN_NUIT_MIN = 20;
 
-function finNocturne() {
-  if (currentSession && currentSession.parcours === 'Sommeil') return true;
+function heureDeNuit() {
   const h = getCurrentHour();
   return h >= 22 || h < 6;
+}
+
+function finNocturne() {
+  if (currentSession && currentSession.parcours === 'Sommeil') return true;
+  return heureDeNuit();
+}
+
+// L'ambiance qui accompagne l'écran de fin s'éteint seule après une fin de
+// nuit (sauf si une minuterie « S'arrêter après » a été choisie : elle prime).
+function programmerExtinctionAmbiance(nuit) {
+  if (nuit && currentAmbiance && !ambianceAudio.paused && !sleepTimerId) {
+    sleepTimerId = setTimeout(sleepFadeOutAndStop, AMBIANCE_FIN_NUIT_MIN * 60 * 1000);
+  }
 }
 
 function appliquerFinNocturne(nuit) {
@@ -1237,7 +1258,9 @@ function resterEncore() {
   // L'ambiance a pu s'éteindre en fondu entre-temps (fin de nuit) : elle
   // reprend, puisqu'elle est toujours sélectionnée.
   if (currentAmbiance && ambianceAudio.paused) { resumeAmbianceCtx(); ambianceAudio.play().catch(() => {}); }
+  const nuit = finNocturne();
   startTimer(RESTER_ENCORE_MIN);
+  minuteurNuit = nuit; // la fin de ce prolongement reste une fin de nuit
 }
 
 // ── REPRISE DE LECTURE ──
@@ -1871,9 +1894,11 @@ function salutationAccueil(heure = getCurrentHour()) {
 }
 
 // Point d'entrée commun des séances guidées, du minuteur et de la respiration.
-function enregistrerPratique(minutes, quand = new Date()) {
+// `seance: false` : du temps de pratique (minutes et jour), sans compter une
+// séance terminée de plus (minuteur arrêté avant la fin).
+function enregistrerPratique(minutes, quand = new Date(), { seance = true } = {}) {
   const s = getStats();
-  s.sessions = (s.sessions || 0) + 1;
+  if (seance) s.sessions = (s.sessions || 0) + 1;
   s.minutes = (s.minutes || 0) + (minutes || 0);
   const jour = dateLocale(quand);
   const jours = Array.isArray(s.jours) ? s.jours : [];
@@ -4761,8 +4786,14 @@ function closeTimerSheet() {
   releaseOverlay('timer-sheet');
 }
 
+let timerComptabilise = false;     // la pratique de ce minuteur est déjà comptée
+let minuteurNuit = false;          // lancé par « Rester encore » après une fin de nuit
+const MINUTEUR_MINUTES_COMPTEES = 2;
+
 function startTimer(minutes) {
   haptic('light');
+  timerComptabilise = false;
+  minuteurNuit = false;
   // Fermeture visuelle de la sheet ; son entrée d'historique passe au player
   document.getElementById('timer-sheet-backdrop').classList.remove('open');
   handOverOverlay('timer-sheet');
@@ -4815,18 +4846,49 @@ function startTimer(minutes) {
   }, 1500);
 }
 
+// Les MP3 du minuteur (timer-Nmin.mp3) portent leurs deux cloches : au
+// début, et ~6,2 s avant la fin du fichier (mesuré sur 5 et 20 min). Le
+// décompte suit l'horloge du fichier et arrive à 0:00 sur cette cloche ; l'app
+// n'en joue plus une deuxième (elle sonnait ~8 s après celle du fichier,
+// alors que l'écran affichait encore 0:08 au moment de la première).
+const MINUTEUR_CLOCHE_FIN_AVANCE = 6.2;
+
+// Le MP3 du minuteur joue-t-il ? (sinon : repli sur une session silencieuse
+// AudioContext, décomptée à l'horloge murale, avec la cloche jouée par l'app)
+function minuteurSurMp3() {
+  const engine = document.getElementById('timer-engine');
+  return !timerAudioCtx && engine && typeof engine.duration === 'number' && isFinite(engine.duration) && engine.duration > MINUTEUR_CLOCHE_FIN_AVANCE;
+}
+
+// Secondes de pratique écoulées depuis la cloche de départ.
+function minuteurEcoule() {
+  if (minuteurSurMp3()) return document.getElementById('timer-engine').currentTime;
+  return (timerElapsedBeforePause + (timerRunning ? Date.now() - timerStartTimestamp : 0)) / 1000;
+}
+
 function timerTick() {
   if (!timerRunning) return;
-  const elapsed = timerElapsedBeforePause + (Date.now() - timerStartTimestamp);
-  timerSecondsLeft = Math.max(0, timerTotalSeconds - Math.floor(elapsed / 1000));
+  const surMp3 = minuteurSurMp3();
+  let fini;
+  if (surMp3) {
+    const engine = document.getElementById('timer-engine');
+    const cloche = engine.duration - MINUTEUR_CLOCHE_FIN_AVANCE;
+    const avance = Math.min(1, engine.currentTime / cloche);
+    timerSecondsLeft = Math.max(0, Math.ceil(timerTotalSeconds * (1 - avance)));
+    fini = engine.currentTime >= cloche;
+    if (fini) timerSecondsLeft = 0;
+  } else {
+    const elapsed = timerElapsedBeforePause + (Date.now() - timerStartTimestamp);
+    timerSecondsLeft = Math.max(0, timerTotalSeconds - Math.floor(elapsed / 1000));
+    fini = timerSecondsLeft <= 0;
+  }
   updateTimerDisplay();
-  if (timerSecondsLeft <= 0) {
+  if (fini) {
     clearInterval(timerInterval);
     timerRunning = false;
     updatePlayIcon(false);
     haptic('success');
-    bell.currentTime = 0;
-    bell.play().catch(() => {});
+    if (!surMp3) { bell.currentTime = 0; bell.play().catch(() => {}); }
     setTimeout(() => {
       document.getElementById('player-main').style.display = 'none';
       document.getElementById('player-main').classList.add('hidden');
@@ -4837,6 +4899,10 @@ function timerTick() {
       if (retour) retour.remove();
       preparerSuiteFin(null);
       recordTimerCompletion();
+      // Fin de nuit : comme pour une séance guidée (pas de question ici de toute façon).
+      const nuit = minuteurNuit || heureDeNuit();
+      appliquerFinNocturne(nuit);
+      programmerExtinctionAmbiance(nuit);
     }, 2500);
   }
 }
@@ -4853,6 +4919,7 @@ function updateTimerDisplay() {
 }
 
 function recordTimerCompletion() {
+  timerComptabilise = true;
   try {
     enregistrerPratique(Math.round(timerTotalSeconds / 60));
   } catch(e) { console.warn('[Serein stats]', e); }
