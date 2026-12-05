@@ -130,6 +130,10 @@ const CONTROLES = `(() => {
     const titre = document.getElementById('player-title').getBoundingClientRect();
     if (c.top > titre.top) pb.push('minuteur : le cadran est sous le titre au lieu de remplacer la pochette');
     if (Math.abs((t.top + t.bottom) / 2 - (c.top + c.bottom) / 2) > c.height * 0.12) pb.push('minuteur : chiffres décentrés verticalement dans le cercle');
+    for (const sel of ['.player-toolbar', '#btn-rewind', '#btn-forward']) {
+      const el = document.querySelector(sel);
+      if (el && el.getBoundingClientRect().height) pb.push('minuteur : ' + sel + ' visible alors qu\u2019il agirait sur la séance précédente');
+    }
     if (t.width > c.width * 0.75) pb.push('minuteur : chiffres trop larges pour le cercle (' + Math.round(t.width) + ' px sur ' + Math.round(c.width) + ')');
   }
   // Écran de fin : ses boutons doivent se voir sans défiler, même sur iPhone SE.

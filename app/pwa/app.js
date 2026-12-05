@@ -1133,8 +1133,9 @@ function loadSpeed() {
   } catch(e) {}
 }
 
-document.getElementById('btn-rewind').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 15); };
-document.getElementById('btn-forward').onclick = () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); };
+// En minuteur libre, ces boutons sont masqués : ils agiraient sur la séance précédente.
+document.getElementById('btn-rewind').onclick = () => { if (timerTotalSeconds > 0) return; audio.currentTime = Math.max(0, audio.currentTime - 15); };
+document.getElementById('btn-forward').onclick = () => { if (timerTotalSeconds > 0) return; audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15); };
 
 audio.addEventListener('timeupdate', () => {
   if (!audio.duration) return;
@@ -1483,7 +1484,9 @@ function currentAudioFolder() {
 }
 
 async function toolbarOffline() {
-  if (!currentOfflineFilename) return;
+  // Minuteur libre (y compris « Rester encore ») : rien à télécharger, et
+  // currentOfflineFilename désignerait la séance précédente.
+  if (timerTotalSeconds > 0 || !currentOfflineFilename) return;
   const btn = document.getElementById('toolbar-offline-btn');
   if (!('caches' in window)) { alert('Cache non disponible sur ce navigateur.'); return; }
   try {
