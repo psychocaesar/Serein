@@ -38,6 +38,13 @@ const SHIM = `
   getRecentHistory: getRecentHistory,
   getListenedTitles: getListenedTitles,
   getIntensityBias: getIntensityBias,
+  applyFeedbackToEntry: applyFeedbackToEntry,
+  SEANCES_EXIGEANTES: SEANCES_EXIGEANTES,
+  MOOD_VALIDATIONS: MOOD_VALIDATIONS,
+  GUIDE_FICHES: GUIDE_FICHES,
+  ARTICLES: ARTICLES,
+  CONTEXT_QUESTIONS: CONTEXT_QUESTIONS,
+  FILET_SECURITE: FILET_SECURITE,
   HISTORY_KEY: HISTORY_KEY,
   FEEDBACK_KEY: FEEDBACK_KEY,
   TITRES_RENOMMES: TITRES_RENOMMES,
@@ -183,6 +190,90 @@ test('le guide Sommeil ne promet pas l\'endormissement', () => {
       assert.doesNotMatch(r.reason, /(?<!sans chercher à (?:te |t'))\b(?:r?endorm)|glisser vers le sommeil/i, `${at} : « ${r.reason} »`);
     }
   }
+});
+
+// ── Une piste audio = un identifiant ──
+// s6 et s9 pointaient vers le même enregistrement sous deux titres : le guide
+// pouvait recommander deux fois la même séance, et l'historique (par titre)
+// ne voyait pas qu'elle venait d'être écoutée.
+test('le guide n\'utilise qu\'un identifiant par piste audio', () => {
+  const idParFichier = new Map();
+  for (const { at, entry } of leaves(G.GUIDE_MAP)) {
+    for (const r of [entry.main, ...entry.alts]) {
+      const { session } = G.findSessionById(r.id);
+      const deja = idParFichier.get(session.file);
+      assert.ok(!deja || deja === r.id, `${at} : ${r.id} et ${deja} sont la même piste (« ${session.file} »)`);
+      idParFichier.set(session.file, r.id);
+    }
+  }
+});
+
+// ── Décrire, ne pas promettre ──
+// Les raisons et les messages d'accueil décrivent la séance ou le moment ;
+// ils n'affirment pas d'effet non étayé (règle de rigueur du projet).
+const PROMESSES = /y voir (?:plus )?clair|recharger|revenir au calme|sortir du (?:mode|flou|flot)|clarifier|gagner du temps|mieux vaut|se dissipe|c'est déjà|reprendre (?:un peu )?(?:de )?prise|bonnes conditions|cherche (?:surtout )?à être entendue|idéal/i;
+
+test('les raisons du guide décrivent sans promettre d\'effet', () => {
+  for (const { at, entry } of leaves(G.GUIDE_MAP)) {
+    for (const r of [entry.main, ...entry.alts]) {
+      assert.doesNotMatch(r.reason, PROMESSES, `${at} : « ${r.reason} »`);
+    }
+  }
+});
+
+test('les messages d\'accueil du guide n\'affirment pas d\'effet', () => {
+  for (const [humeur, phrases] of Object.entries(G.MOOD_VALIDATIONS)) {
+    for (const p of phrases) assert.doesNotMatch(p, PROMESSES, `${humeur} : « ${p} »`);
+  }
+});
+
+// ── « Trop intense » : un appui plutôt qu'une pratique exigeante ──
+// Avant, « plus doux » voulait seulement dire « plus court », alors que cinq
+// minutes face aux sensations de la peur sont plus intenses qu'un scan de dix.
+function avecBiais(ratings, main, alts) {
+  storage.set(G.FEEDBACK_KEY, JSON.stringify(ratings.map(rating => ({
+    mood: 'anxiete', duration: 'moyen', context: 'soudaine', title: 't', rating, ts: Date.now(),
+  }))));
+  const entry = { main: G.resolveRec({ id: main, reason: 'r' }), alts: alts.map(id => G.resolveRec({ id, reason: 'r' })) };
+  return G.applyFeedbackToEntry(entry, 'anxiete', 'moyen', 'soudaine');
+}
+
+test('« trop intense » remplace une pratique exigeante par un appui', () => {
+  storage.clear();
+  const r = avecBiais(['intense', 'intense', 'ok'], 's24', ['s12', 's25']);
+  assert.strictEqual(r.main.id, 's25', 's24 (exposition) doit céder la place au 5-4-3-2-1, pas à s12 (exigeante aussi)');
+  assert.ok(r.alts.some(a => a.id === 's24'), 'la séance d\'origine reste proposée en alternative');
+});
+
+test('« trop doux » propose une pratique plus soutenue', () => {
+  storage.clear();
+  const r = avecBiais(['doux', 'doux', 'ok'], 's25', ['s11', 's24']);
+  assert.strictEqual(r.main.id, 's24');
+});
+
+test('les séances dites exigeantes existent dans le catalogue', () => {
+  for (const id of G.SEANCES_EXIGEANTES) assert.ok(G.findSessionById(id), `${id} absent du catalogue`);
+});
+
+test('chaque fiche proposée par le guide existe', () => {
+  for (const [humeur, slug] of Object.entries(G.GUIDE_FICHES)) {
+    assert.ok(G.ARTICLES[slug], `${humeur} : fiche « ${slug} » introuvable dans ARTICLES`);
+    assert.ok(G.GUIDE_MAP[humeur], `${humeur} : humeur inconnue du guide`);
+  }
+});
+
+test('chaque réponse aux questions de contexte mène à une recommandation dédiée', () => {
+  for (const [humeur, q] of Object.entries(G.CONTEXT_QUESTIONS)) {
+    for (const { value } of q.choices) {
+      for (const duree of Object.keys(G.GUIDE_MAP[humeur])) {
+        assert.ok(G.GUIDE_MAP[humeur][duree][value], `${humeur}/${duree} : pas d'entrée pour « ${value} » (retomberait sur default)`);
+      }
+    }
+  }
+});
+
+test('le filet de sécurité couvre la tristesse et l\'anxiété', () => {
+  assert.deepStrictEqual(Object.keys(G.FILET_SECURITE).sort(), ['anxiete', 'tristesse']);
 });
 
 test('le guide affiche en permanence le numéro de prévention du suicide', () => {

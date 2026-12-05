@@ -2367,6 +2367,10 @@ function demanderAvisAuRetour() {
 // le chat et le lecteur d'article sont des sous-vues (retour → comprendre).
 const GUIDE_DEPTH = { comprendre: 0, chat: 1, article: 1 };
 let currentGuideView = 'comprendre';
+// Profondeur réelle : une fiche ouverte depuis la conversation du guide est
+// un niveau sous la conversation (2), pour que Retour y ramène au lieu de
+// renvoyer à l'accueil d'Apprendre et de perdre la recommandation affichée.
+let currentGuideDepth = 0;
 
 function showGuideView(view) {
   const comprendre = document.getElementById('guide-comprendre');
@@ -2379,13 +2383,16 @@ function showGuideView(view) {
   chat.style.display = view === 'chat' ? '' : 'none';
   if (article) article.style.display = view === 'article' ? '' : 'none';
   if (view === 'chat') initGuide();
-  window.scrollTo(0, 0);
+  const resultat = document.getElementById('guide-result');
+  if (view === 'chat' && from === 'article' && resultat && resultat.style.display !== 'none') resultat.scrollIntoView({ block: 'start' });
+  else window.scrollTo(0, 0);
   // Bouton retour : chaque niveau de profondeur du guide est une entrée d'historique
-  const dFrom = GUIDE_DEPTH[from] || 0;
-  const dTo = GUIDE_DEPTH[view] || 0;
+  const dFrom = currentGuideDepth;
+  const dTo = view === 'article' && from === 'chat' ? 2 : (GUIDE_DEPTH[view] || 0);
+  currentGuideDepth = dTo;
   if (dTo > dFrom) {
     for (let d = dFrom + 1; d <= dTo; d++) {
-      registerOverlay('guide-' + d, () => showGuideView('comprendre'));
+      registerOverlay('guide-' + d, d === 2 ? () => showGuideView('chat') : () => showGuideView('comprendre'));
     }
   } else if (dTo < dFrom) {
     for (let d = dFrom; d > dTo; d--) releaseOverlay('guide-' + d);
@@ -3354,24 +3361,24 @@ function confirmResetProgress() {
 const GUIDE_MAP = {
   'stress': {
     'court': {
-      'corps':   { main: { id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, alts: [{ id: 's5', reason: 'Un temps court pour relâcher les tensions du corps' }] },
+      'corps':   { main: { id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, alts: [{ id: 's5', reason: 'Un temps court, appuyé sur le souffle, quand ça monte' }] },
       'tete':    { main: { id: 's5', reason: 'Un temps court pour revenir au souffle quand ça tourne' }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] },
       'default': { main: { id: 's5', reason: "Un temps court pour t'appuyer sur ton souffle" }, alts: [{ id: 's16', reason: "Pour ancrer l'attention ici et maintenant" }] }
     },
     'moyen': {
-      'corps':   { main: { id: 's4', reason: "Relâcher les tensions du corps" }, alts: [{ id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, { id: 's29', reason: "Porter attention aux tensions que le stress laisse dans le corps" }] },
-      'tete':    { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence mental" }] },
-      'default': { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Pour sortir du mode urgence" }] }
+      'corps':   { main: { id: 's4', reason: "Parcourir le corps et ses tensions, sans chercher à les chasser" }, alts: [{ id: 's6', reason: "Respirer lentement, au rythme de la cohérence cardiaque" }, { id: 's29', reason: "Porter attention aux tensions que le stress laisse dans le corps" }] },
+      'tete':    { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Prendre du recul quand tout semble urgent" }] },
+      'default': { main: { id: 's6', reason: 'Respirer lentement, au rythme de la cohérence cardiaque' }, alts: [{ id: 's31', reason: "Prendre du recul quand tout semble urgent" }] }
     }
   },
   'anxiete': {
     'court': {
       'soudaine': { main: { id: 's11', reason: "Un ancrage par les sens, pour traverser la vague" }, alts: [{ id: 's25', reason: "Tes cinq sens comme points d'appui, même les yeux ouverts" }] },
-      'fond':     { main: { id: 's16', reason: "Pour sortir un moment du flot de pensées inquiètes" }, alts: [{ id: 's11', reason: "Un ancrage sensoriel quand l'inquiétude insiste" }] },
+      'fond':     { main: { id: 's16', reason: "Revenir à l'instant présent quand les pensées inquiètes tournent" }, alts: [{ id: 's11', reason: "Un ancrage sensoriel quand l'inquiétude insiste" }] },
       'default':  { main: { id: 's11', reason: "Un ancrage par les sens, pour traverser la vague" }, alts: [{ id: 's25', reason: "Tes cinq sens comme points d'appui, même les yeux ouverts" }] }
     },
     'moyen': {
-      'soudaine': { main: { id: 's24', reason: "Rester avec les sensations de la peur, sans les combattre" }, alts: [{ id: 's13', reason: "Un appui hors de toi quand l'esprit s'emballe" }] },
+      'soudaine': { main: { id: 's13', reason: "Un appui hors de toi, les sons, quand la vague monte" }, alts: [{ id: 's25', reason: "Tes cinq sens comme points d'appui, même les yeux ouverts" }, { id: 's24', reason: "Quand tu t'en sens capable : rester avec les sensations de la peur, sans les combattre" }] },
       'fond':     { main: { id: 's14', reason: "Regarder l'inquiétude comme une pensée, pas comme une urgence" }, alts: [{ id: 's12', reason: "Faire de la place à l'anxiété plutôt que lutter contre elle" }] },
       'default':  { main: { id: 's12', reason: "Faire de la place à l'anxiété plutôt que lutter contre elle" }, alts: [{ id: 's13', reason: "Un appui hors de toi quand l'esprit s'emballe" }] }
     }
@@ -3380,36 +3387,45 @@ const GUIDE_MAP = {
   'sommeil': {
     'court': {
       'precoucher': { main: { id: 's22', reason: "Observer le souffle sans rien lui demander, pour ralentir avant la nuit" }, alts: [{ id: 's2', reason: "Ne rien faire, sans objectif : une transition douce vers la nuit" }] },
-      'nuit':       { main: { id: 's22', reason: "Revenir au souffle, sans chercher à te rendormir" }, alts: [{ id: 's9', reason: "Un rythme de souffle régulier, sans rien exiger du corps" }] },
-      'matin':      { main: { id: 's16', reason: "Un ancrage simple pour démarrer la journée" }, alts: [{ id: 's9', reason: "Un rythme de souffle régulier pour te mettre en route" }] },
+      'nuit':       { main: { id: 's22', reason: "Revenir au souffle, sans chercher à te rendormir" }, alts: [{ id: 's2', reason: "Rester là, sans rien attendre de la nuit" }] },
+      'matin':      { main: { id: 's16', reason: "Un ancrage simple pour démarrer la journée" }, alts: [{ id: 's6', reason: "Un rythme de souffle lent et régulier pour te mettre en route" }] },
       'default':    { main: { id: 's22', reason: "Observer le souffle sans rien lui demander, pour ralentir avant la nuit" }, alts: [{ id: 's2', reason: "Ne rien faire, sans objectif : une transition douce vers la nuit" }] }
     },
     'moyen': {
       'precoucher': { main: { id: 's7', reason: "Couper le fil de la journée avant d'aller au lit" }, alts: [{ id: 's20', reason: "Détendre le corps, sans chercher à t'endormir" }] },
       'nuit':       { main: { id: 's20', reason: "Relâcher le corps, que le sommeil revienne ou non" }, alts: [{ id: 's14', reason: "Si ce sont les pensées qui te tiennent éveillé·e" }] },
-      'matin':      { main: { id: 's21', reason: "Émerger en douceur et commencer la journée posé·e" }, alts: [{ id: 's18', reason: "Un point d'appui à garder pour la journée" }] },
+      'matin':      { main: { id: 's21', reason: "Émerger en douceur, à ton rythme" }, alts: [{ id: 's18', reason: "Un point d'appui à garder pour la journée" }] },
       'default':    { main: { id: 's7', reason: "Couper le fil de la journée avant d'aller au lit" }, alts: [{ id: 's20', reason: "Détendre le corps, sans chercher à t'endormir" }] }
     }
   },
   'fatigue': {
-    'court': { 'default': { main: { id: 's16', reason: 'Court et doux pour recharger sans effort' }, alts: [{ id: 's1', reason: 'Idéal pour une première pause dans la journée' }] } },
-    'moyen': { 'default': { main: { id: 's17', reason: 'Pour se recharger en douceur sans se juger' }, alts: [{ id: 's4', reason: 'Relâcher les tensions du corps' }, { id: 's45', reason: "Quand la fatigue vient d'une perte d'élan intérieur" }] } }
+    'court': { 'default': { main: { id: 's16', reason: 'Court et doux, sans rien à réussir' }, alts: [{ id: 's1', reason: 'Une première pause simple dans la journée' }] } },
+    'moyen': { 'default': { main: { id: 's17', reason: 'Une pause douce, sans te juger de manquer d\'énergie' }, alts: [{ id: 's4', reason: 'Parcourir le corps tel qu\'il est, sans rien lui demander' }, { id: 's45', reason: "Quand la fatigue ressemble plutôt à une perte d'élan" }] } }
   },
   'brouillard': {
-    'court': { 'default': { main: { id: 's2', reason: "Parfois s'arrêter suffit à y voir plus clair" }, alts: [{ id: 's16', reason: "Pour sortir du flou en se recentrant sur le souffle" }] } },
-    'moyen': { 'default': { main: { id: 's3', reason: "Prendre du recul sur le flux mental" }, alts: [{ id: 's32', reason: "Faire le tri dans le brouillard mental pour y voir clair" }, { id: 's45', reason: "Quand le brouillard cache une perte d'envie ou d'élan" }] } }
+    'court': { 'default': { main: { id: 's2', reason: "S'arrêter un moment, sans rien chercher à régler" }, alts: [{ id: 's16', reason: "Revenir au souffle quand tout semble flou" }] } },
+    'moyen': { 'default': { main: { id: 's3', reason: "Prendre du recul sur le flux mental" }, alts: [{ id: 's32', reason: "Observer ce qui encombre l'esprit, une chose après l'autre" }, { id: 's45', reason: "Quand le brouillard ressemble plutôt à une perte d'envie" }] } }
   },
   'concentration': {
-    'court': { 'default': { main: { id: 's16', reason: "Un ancrage court pour te mettre en route" }, alts: [{ id: 's23', reason: "La respiration au carré pour rassembler l'attention" }] } },
-    'moyen': { 'default': { main: { id: 's15', reason: "Clarifier l'esprit avant de te lancer" }, alts: [{ id: 's28', reason: "Entraîner l'attention à revenir quand elle s'échappe" }, { id: 's27', reason: "Faire une seule chose à la fois, pleinement" }, { id: 's33', reason: "Préparer un moment de travail concentré" }] } }
+    'court': { 'default': { main: { id: 's16', reason: "Un ancrage court pour te mettre en route" }, alts: [{ id: 's23', reason: "La respiration au carré, comme point d'appui pour l'attention" }] } },
+    'moyen': { 'default': { main: { id: 's15', reason: "Un temps pour te poser avant de te lancer" }, alts: [{ id: 's28', reason: "Entraîner l'attention à revenir quand elle s'échappe" }, { id: 's27', reason: "Faire une seule chose à la fois, pleinement" }, { id: 's33', reason: "Préparer un moment de travail concentré" }] } }
   },
+  // Colère : à chaud (la vague est là) ou après coup (la scène se rejoue).
   'colere': {
-    'court': { 'default': { main: { id: 's37', reason: "Laisser retomber la colère, sans la ravaler ni la ressasser" }, alts: [{ id: 's9', reason: "Un rythme de souffle régulier pour laisser redescendre la pression" }] } },
-    'moyen': { 'default': { main: { id: 's44', reason: "Pour traverser l'irritation et revenir au calme" }, alts: [{ id: 's37', reason: "Laisser retomber la colère, sans la ressasser" }, { id: 's26', reason: "Déposer la tension et la colère accumulées sur la journée" }] } }
+    'court': {
+      'chaud':   { main: { id: 's37', reason: "Laisser retomber la colère, sans la ravaler ni la ressasser" }, alts: [{ id: 's6', reason: "Un souffle lent et régulier comme point d'appui" }] },
+      'rumine':  { main: { id: 's16', reason: "Revenir à l'instant présent quand la scène se rejoue" }, alts: [{ id: 's17', reason: "Un regard plus doux sur toi après la dispute" }] },
+      'default': { main: { id: 's37', reason: "Laisser retomber la colère, sans la ravaler ni la ressasser" }, alts: [{ id: 's6', reason: "Un souffle lent et régulier comme point d'appui" }] }
+    },
+    'moyen': {
+      'chaud':   { main: { id: 's44', reason: "Accueillir l'irritation et la laisser passer, sans la nourrir" }, alts: [{ id: 's37', reason: "Laisser retomber la colère, sans la ressasser" }] },
+      'rumine':  { main: { id: 's14', reason: "Regarder la scène qui se rejoue comme une pensée, sans t'y accrocher" }, alts: [{ id: 's44', reason: "Accueillir l'agacement qui reste et le laisser passer" }, { id: 's26', reason: "Déposer la tension accumulée sur la journée" }] },
+      'default': { main: { id: 's44', reason: "Accueillir l'irritation et la laisser passer, sans la nourrir" }, alts: [{ id: 's37', reason: "Laisser retomber la colère, sans la ressasser" }, { id: 's26', reason: "Déposer la tension et la colère accumulées sur la journée" }] }
+    }
   },
   'tristesse': {
     'court': { 'default': { main: { id: 's17', reason: "Pour s'accompagner avec douceur dans les moments durs" }, alts: [{ id: 's22', reason: "Juste respirer, sans rien avoir à réparer" }] } },
-    'moyen': { 'default': { main: { id: 's40', reason: "Traverser la tristesse ou la mauvaise humeur avec douceur" }, alts: [{ id: 's45', reason: "Réamorcer l'élan quand tout semble terne" }] } }
+    'moyen': { 'default': { main: { id: 's40', reason: "Traverser la tristesse ou la mauvaise humeur avec douceur" }, alts: [{ id: 's45', reason: "Pour les moments où tout semble terne" }] } }
   }
 };
 
@@ -3519,6 +3535,14 @@ function getSessionSnapshot() {
   } catch(e) { return null; }
 }
 
+// Fiche de psychoéducation proposée sous la recommandation, selon l'humeur.
+// La fatigue n'a pas (encore) de fiche : rien n'est affiché.
+const GUIDE_FICHES = {
+  stress: 'stress-mecanisme', anxiete: 'anxiete-tcc', colere: 'colere-reguler',
+  tristesse: 'tristesse-activation', sommeil: 'sommeil-pleine-conscience',
+  concentration: 'attention-entrainement', brouillard: 'pensees'
+};
+
 function showGuideResult(entry) {
   const res = document.getElementById('guide-result');
   res.style.display = 'block';
@@ -3591,6 +3615,21 @@ function showGuideResult(entry) {
     entry.alts.forEach(alt => wrap.appendChild(makeCard(alt, false)));
   }
 
+  const fiche = ARTICLES[GUIDE_FICHES[guideMood]];
+  if (fiche) {
+    const labelFiche = document.createElement('p');
+    labelFiche.className = 'guide-result-label';
+    labelFiche.style.marginTop = '.9rem';
+    labelFiche.textContent = 'Pour comprendre';
+    wrap.appendChild(labelFiche);
+    const lien = document.createElement('button');
+    lien.className = 'guide-fiche';
+    lien.textContent = '📖 ' + fiche.title;
+    lien.setAttribute('aria-label', 'Lire la fiche : ' + fiche.title);
+    lien.addEventListener('click', () => openArticle(GUIDE_FICHES[guideMood]));
+    wrap.appendChild(lien);
+  }
+
   const restartBtn = document.createElement('button');
   restartBtn.className = 'guide-restart';
   restartBtn.textContent = '↩ Recommencer';
@@ -3657,15 +3696,15 @@ const SUPPORT_SHOWN_KEY = 'serein-support-shown';
 const MOOD_VALIDATIONS = {
   stress: [
     "Le stress, c'est ton corps qui veut bien faire, un peu trop fort.",
-    "Faire une pause quand ça monte, c'est déjà agir dessus."
+    "Tu t'arrêtes un moment pour t'en occuper : on regarde ça ensemble."
   ],
   anxiete: [
     "L'anxiété est inconfortable, mais elle ne te met pas en danger.",
-    "La remarquer, c'est déjà reprendre un peu de prise."
+    "Tu as pris le temps de la remarquer : on part de là."
   ],
   colere: [
     "La colère est une information, pas un défaut.",
-    "Une émotion qui monte cherche surtout à être entendue."
+    "On peut lui faire un peu de place avant d'agir."
   ],
   tristesse: [
     "La tristesse a le droit d'être là.",
@@ -3676,16 +3715,16 @@ const MOOD_VALIDATIONS = {
     "Le repos est une forme de pratique à part entière."
   ],
   brouillard: [
-    "Le brouillard mental se dissipe rarement en forçant.",
-    "Clarifier l'esprit commence souvent par ralentir."
+    "Pas besoin de forcer pour commencer.",
+    "On peut simplement ralentir un peu, sans chercher à tout démêler."
   ],
   sommeil: [
     "Le sommeil se prépare, il ne se force pas.",
-    "Ralentir avant de dormir, c'est déjà se mettre dans de bonnes conditions."
+    "On peut ralentir, sans rien attendre de la nuit."
   ],
   concentration: [
-    "Rassembler l'attention quelques minutes fait souvent gagner du temps.",
-    "Mieux vaut dix minutes posées qu'une heure dispersée."
+    "Quelques minutes pour rassembler ton attention avant de te lancer.",
+    "Ton attention s'échappera sûrement : la ramener, c'est justement l'exercice."
   ]
 };
 
@@ -3705,15 +3744,22 @@ function recordMoodChoice(mood) {
   } catch(e) {}
 }
 
-// Filet de sécurité : si la tristesse revient souvent (3+ fois sur 7 jours),
-// orienter doucement vers de vraies ressources — au plus une fois par semaine.
+// Filet de sécurité : si la tristesse (3+ fois sur 7 jours) ou l'anxiété
+// (4+ fois) revient souvent, orienter doucement vers de vraies ressources —
+// au plus une fois par semaine, toutes humeurs confondues.
+const FILET_SECURITE = {
+  tristesse: { seuil: 3, nom: 'la tristesse' },
+  anxiete:   { seuil: 4, nom: "l'anxiété" }
+};
+
 function maybeOfferSupport() {
-  if (guideMood !== 'tristesse') return;
+  const filet = FILET_SECURITE[guideMood];
+  if (!filet) return;
   try {
     const week = 7 * 24 * 60 * 60 * 1000;
     if (Date.now() - parseInt(localStorage.getItem(SUPPORT_SHOWN_KEY) || '0', 10) < week) return;
     const log = JSON.parse(localStorage.getItem(MOOD_LOG_KEY) || '[]');
-    if (log.filter(e => e.mood === 'tristesse' && e.ts > Date.now() - week).length < 3) return;
+    if (log.filter(e => e.mood === guideMood && e.ts > Date.now() - week).length < filet.seuil) return;
     const emotions = CATALOG && CATALOG.groups.find(g => g.name === 'Émotions');
     if (!emotions || !emotions.resources) return;
     const wrap = document.querySelector('#guide-result .guide-result-wrap');
@@ -3722,7 +3768,7 @@ function maybeOfferSupport() {
     const note = document.createElement('div');
     note.className = 'guide-support-note';
     const p = document.createElement('p');
-    p.textContent = "Je remarque que la tristesse revient souvent ces derniers temps. Une appli peut accompagner, mais en parler à quelqu'un aide davantage. Si tu en ressens le besoin :";
+    p.textContent = "Je remarque que " + filet.nom + " revient souvent ces derniers temps. Une appli peut accompagner, mais elle ne remplace pas le fait d'en parler à quelqu'un. Si tu en ressens le besoin :";
     note.appendChild(p);
     note.appendChild(makeResourcesBlock(emotions.resources));
     wrap.insertBefore(note, wrap.querySelector('.guide-restart'));
@@ -3789,6 +3835,13 @@ const CONTEXT_QUESTIONS = {
       { label: '🌫 Un fond d\'inquiétude persistant', value: 'fond' }
     ]
   },
+  colere: {
+    question: "C'est plutôt…",
+    choices: [
+      { label: '🔥 À chaud, ça monte maintenant', value: 'chaud' },
+      { label: '🔁 Après coup, ça tourne encore', value: 'rumine' }
+    ]
+  },
   sommeil: {
     question: 'Où en es-tu ?',
     choices: [
@@ -3799,11 +3852,26 @@ const CONTEXT_QUESTIONS = {
   }
 };
 
+// Pleine nuit : de 1 h à 5 h (minuit et demi, c'est encore souvent l'heure du coucher).
+function estPleineNuit() {
+  const h = getCurrentHour();
+  return h >= 1 && h < 5;
+}
+
+// Choix de contexte, dans l'ordre qui colle à l'heure : la nuit, « réveillé·e
+// en pleine nuit » d'abord.
+function choixDeContexte(mood) {
+  const choix = [...CONTEXT_QUESTIONS[mood].choices];
+  if (mood === 'sommeil' && estPleineNuit()) choix.unshift(...choix.splice(choix.findIndex(c => c.value === 'nuit'), 1));
+  return choix;
+}
+
 function onContextChoice(value) {
   const contextLabels = {
     corps: 'Dans le corps', tete: 'Dans la tête',
     soudaine: 'Agitation soudaine', fond: "Fond d'inquiétude persistant",
-    precoucher: 'Je me prépare à dormir', nuit: 'Réveillé·e en pleine nuit', matin: "C'est le matin"
+    precoucher: 'Je me prépare à dormir', nuit: 'Réveillé·e en pleine nuit', matin: "C'est le matin",
+    chaud: 'À chaud', rumine: 'Après coup, ça tourne encore'
   };
   guideContext = value;
   saveSessionSnapshot();
@@ -3865,35 +3933,37 @@ function getIntensityBias(mood, duration, context) {
   } catch(e) { return null; }
 }
 
-// Applique le biais d'intensité : « trop intense » → alternative plus douce
-// en principal ; « trop doux » → alternative plus longue/profonde en principal.
+// Pratiques qui se tournent vers la difficulté (s'exposer aux sensations,
+// accueillir l'émotion, observer les pensées), par opposition aux appuis
+// (souffle, sens, sons, ancrage). C'est ce qui rend une séance « intense »,
+// bien plus que sa durée : cinq minutes face aux sensations de la peur
+// demandent davantage qu'un scan corporel de dix.
+const SEANCES_EXIGEANTES = new Set(['s3', 's8', 's12', 's14', 's24', 's40', 's44']);
+const estExigeante = rec => SEANCES_EXIGEANTES.has(rec.id);
+
+// Applique le biais d'intensité : « trop intense » → un appui plutôt qu'une
+// pratique exigeante (à défaut, la plus courte) ; « trop doux » → l'inverse.
 function applyFeedbackToEntry(entry, mood, duration, context) {
   if (!entry) return entry;
   const bias = getIntensityBias(mood, duration, context);
   if (!bias || !entry.alts || entry.alts.length === 0) return entry;
 
-  const result = { main: entry.main, alts: [...entry.alts] };
-
+  const main = entry.main;
+  let cible = -1;
   if (bias === 'softer') {
-    const softerAlt = result.alts.find(a =>
-      parseInt(a.duration) <= parseInt(result.main.duration)
-    );
-    if (softerAlt) {
-      const idx = result.alts.indexOf(softerAlt);
-      result.alts[idx] = { ...result.main, reason: result.main.reason + ' (ajusté selon tes retours)' };
-      result.main = { ...softerAlt, reason: softerAlt.reason + ' (plus doux, selon tes préférences)' };
-    }
+    cible = estExigeante(main) ? entry.alts.findIndex(a => !estExigeante(a)) : -1;
+    if (cible === -1) cible = entry.alts.findIndex(a => !estExigeante(a) && parseInt(a.duration) < parseInt(main.duration));
   } else if (bias === 'harder') {
-    const harderAlt = result.alts.find(a =>
-      parseInt(a.duration) >= parseInt(result.main.duration)
-    );
-    if (harderAlt) {
-      const idx = result.alts.indexOf(harderAlt);
-      result.alts[idx] = { ...result.main, reason: result.main.reason + ' (ajusté selon tes retours)' };
-      result.main = { ...harderAlt, reason: harderAlt.reason + ' (plus profond, selon tes préférences)' };
-    }
+    cible = estExigeante(main) ? -1 : entry.alts.findIndex(estExigeante);
+    if (cible === -1) cible = entry.alts.findIndex(a => parseInt(a.duration) > parseInt(main.duration));
   }
-  return result;
+  if (cible === -1) return entry;
+
+  const alts = [...entry.alts];
+  const promue = alts[cible];
+  alts[cible] = { ...main, reason: main.reason + ' (ajustée selon tes retours)' };
+  const note = bias === 'softer' ? ' (plus douce, selon tes retours)' : ' (plus soutenue, selon tes retours)';
+  return { main: { ...promue, reason: promue.reason + note }, alts };
 }
 
 // Retour par séance : une séance précise jugée « trop intense » à répétition
@@ -4200,6 +4270,9 @@ function showMoodChoices() {
   if (isConcentrationBlocked()) {
     choices.find(c => c.value === 'concentration').disabled = true;
   }
+  // En pleine nuit, « Difficultés à dormir » passe en tête : un toucher de
+  // moins, et moins de lecture, pour quelqu'un de réveillé.
+  if (estPleineNuit()) choices.unshift(...choices.splice(choices.findIndex(c => c.value === 'sommeil'), 1));
 
   addChoices(choices, onMoodChoice);
 }
@@ -4242,7 +4315,7 @@ async function onMoodChoice(value) {
   // Bloquer Concentration après 22h
   if (value === 'concentration' && isConcentrationBlocked()) {
     await delay(400);
-    addBotBubble("À cette heure-ci, une séance de concentration risque de te tenir éveillé·e. Tu ne veux pas plutôt essayer quelque chose de plus doux ?");
+    addBotBubble("Il est tard : tu préfères peut-être quelque chose de plus doux avant la nuit ?");
     await delay(400);
     addChoices([
       { label: '🌙 Plutôt du sommeil',                            value: 'sommeil'              },
@@ -4265,14 +4338,14 @@ async function onMoodChoice(value) {
   await delay(450);
   addBotBubble(pickValidation(value));
 
-  // Q2 contextuelle uniquement pour stress/anxiete/sommeil — les autres moods
+  // Q2 contextuelle uniquement pour stress/anxiete/colere/sommeil — les autres moods
   // n'ont pas de sous-question car leur recommandation est uniforme quelle que
-  // soit la nuance (ex: fatigue, brouillard, concentration, colere, tristesse).
+  // soit la nuance (ex: fatigue, brouillard, concentration, tristesse).
   if (CONTEXT_QUESTIONS[value]) {
     await delay(500);
     addBotBubble(CONTEXT_QUESTIONS[value].question);
     await delay(400);
-    addChoices(CONTEXT_QUESTIONS[value].choices, onContextChoice);
+    addChoices(choixDeContexte(value), onContextChoice);
   } else {
     askDuration();
   }
