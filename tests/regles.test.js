@@ -211,6 +211,15 @@ test('↩ toujours suivi du sélecteur texte (sinon emoji bleu sur iOS)', () => 
   }
 });
 
+// Le manifeste de confidentialité existait sans être rattaché à la cible :
+// l'archive iOS ne le contenait pas (constat de l'audit Codex, déc. 2026).
+test('iOS : PrivacyInfo.xcprivacy est livré dans l\'app (phase Resources de la cible)', () => {
+  const pbx = lire('app/ios/App/App.xcodeproj/project.pbxproj');
+  const ressources = pbx.match(/isa = PBXResourcesBuildPhase;[\s\S]*?files = \(([\s\S]*?)\);/)[1];
+  assert.match(ressources, /PrivacyInfo\.xcprivacy in Resources/);
+  assert.match(pbx, /PrivacyInfo\.xcprivacy \*\/ = \{isa = PBXFileReference;[^}]*path = PrivacyInfo\.xcprivacy;/);
+});
+
 test('accessibilité : les toasts sont annoncés et les choix exclusifs exposent leur état', () => {
   assert.match(appJs, /function showActionToast[\s\S]*?setAttribute\('role', 'status'\)/);
   const choix = appJs.match(/const CHOIX_SELECTEUR = '([^']+)'/);

@@ -24,6 +24,7 @@ const SHIM = `
 ;globalThis.__timers = {
   startTimer: startTimer,
   closePlayer: closePlayer,
+  togglePlay: togglePlay,
   launchPlayer: launchPlayer,
   state: function () {
     return {
@@ -107,8 +108,9 @@ function sandboxMinuteur(heure = 12) {
   const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() };
   const stub = createStub();
   const engine = { duration: 299.54, currentTime: 0, paused: true, src: '', load() {}, pause() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); } };
-  const ecran = { classList: { set: new Set(), toggle(c, v) { v ? this.set.add(c) : this.set.delete(c); }, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } }, style: {}, dataset: {} };
-  const elements = { 'timer-engine': engine, 'player-screen': ecran };
+  const ecran = { removeAttribute() {}, setAttribute() {}, getAttribute() { return null; }, classList: { set: new Set(), toggle(c, v) { v ? this.set.add(c) : this.set.delete(c); }, add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } }, style: {}, dataset: {} };
+  const voix = { src: '', currentTime: 0, paused: true, ended: false, lectures: 0, load() {}, pause() { this.paused = true; }, play() { this.lectures++; this.paused = false; return Promise.resolve(); }, addEventListener() {} };
+  const elements = { 'timer-engine': engine, 'player-screen': ecran, 'timer-display': { style: {} }, 'audio-engine': voix };
   const document = new Proxy(stub, { get: (t, p) => (p === 'getElementById' ? id => elements[id] || stub : stub[p]) });
   // Sons créés par app.js (new Audio) : on note ceux qui sont joués.
   const joues = [];
@@ -119,9 +121,11 @@ function sandboxMinuteur(heure = 12) {
   const { sandbox: sb } = cs({ clock: clk, localStorage, document, Audio });
   vm.createContext(sb);
   vm.runInContext(src + '\n' + SHIM + `
-;globalThis.__timers.stats = () => getStats();`, sb, { filename: 'app.js' });
+;globalThis.__timers.stats = () => getStats();
+globalThis.__timers.resolutionLente = () => { resolveAudioSrc = () => new Promise(r => { globalThis.__resoudre = r; }); };
+globalThis.__timers.resoudre = src => globalThis.__resoudre(src);`, sb, { filename: 'app.js' });
   const cloches = () => joues.filter(u => /cloche\.mp3$/.test(u)).length;
-  return { M: sb.__timers, clk, engine, store, ecran, cloches };
+  return { M: sb.__timers, clk, engine, store, ecran, cloches, voix };
 }
 
 test('minuteur : le décompte suit le MP3 et arrive à 0:00 sur sa cloche de fin', () => {
@@ -180,5 +184,55 @@ test('minuteur fini la nuit : fin de nuit, comme une séance guidée', () => {
   engine.currentTime = 299.54 - 6.2;
   clk.tick(4000);
   assert.ok(ecran.classList.contains('fin-nuit'), 'écran de fin assombri à 23 h');
+  M.closePlayer();
+});
+
+test('minuteur fermé pendant les 2,5 s de fin : pratique comptée une seule fois, pas d\'écran de fin fantôme', () => {
+  const { M, clk, engine } = sandboxMinuteur();
+  M.startTimer(5);
+  clk.tick(1500);
+  engine.currentTime = 299.54 - 6.2;
+  clk.tick(1000);                              // la cloche du fichier : fin
+  M.closePlayer();                             // fermé avant l'écran de fin
+  clk.tick(5000);
+  const s = M.stats();
+  assert.strictEqual(s.minutes, 5, 'cinq minutes, pas dix');
+  assert.strictEqual(s.sessions, 1, 'une séance, une seule fois');
+});
+
+test('toucher Lecture pendant le départ du minuteur : un seul décompte, rien ne survit à la fermeture', () => {
+  const { M, clk } = sandboxMinuteur();
+  const base = clk.pending();
+  M.startTimer(5);
+  clk.tick(500);
+  M.togglePlay();                              // pendant la seconde et demie de départ
+  clk.tick(3000);
+  M.closePlayer();
+  clk.tick(1000);                              // délais propres à la fermeture (historique)
+  assert.strictEqual(clk.pending(), base, 'aucune minuterie orpheline après la fermeture');
+});
+
+// Une résolution audio lente (cache hors ligne) ne doit rien lancer si le
+// lecteur a été fermé entre-temps : la voix démarrait derrière un lecteur fermé.
+test('séance fermée avant la fin du chargement : aucune lecture ne démarre ensuite', async () => {
+  const { M, voix } = sandboxMinuteur();
+  M.resolutionLente();
+  M.launchPlayer('s1', 'Séance', 'Premiers pas', '5 min', 'x.mp3', 'masculine', null);
+  M.closePlayer();
+  M.resoudre('https://audio.exemple/x.mp3');
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.strictEqual(voix.lectures, 0, 'aucun play() après la fermeture');
+  assert.notStrictEqual(voix.src, 'https://audio.exemple/x.mp3');
+});
+
+test('deux lancements rapprochés : seule la dernière séance est jouée', async () => {
+  const { M, voix } = sandboxMinuteur();
+  M.resolutionLente();
+  M.launchPlayer('s1', 'Première', 'Premiers pas', '5 min', 'a.mp3', 'masculine', null);
+  const premiere = M.resoudre;
+  M.launchPlayer('s2', 'Seconde', 'Premiers pas', '5 min', 'b.mp3', 'masculine', null);
+  M.resoudre('https://audio.exemple/b.mp3');
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.strictEqual(voix.src, 'https://audio.exemple/b.mp3');
   M.closePlayer();
 });

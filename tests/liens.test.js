@@ -20,11 +20,14 @@ const __note = nom => (...a) => { globalThis.__appels.push([nom, ...a]); };
 showScreen = __note('ecran'); openBreathing = __note('respirer'); openVoiceOverlay = __note('seance');
 openParcoursOverlay = __note('parcours'); openProgramOverlay = __note('programme'); launchProgramDay = __note('jourProgramme');
 closePlayer = __note('fermerPlayer');
+globalThis.__lancer = null;
+showActionToast = (id, texte, boutons) => { globalThis.__appels.push(['confirmation', texte]); globalThis.__lancer = () => boutons[0].onClick({ remove() {} }); };
 globalThis.__l = {
   analyserLienProfond, ouvrirLienProfond, executerLienEnAttente,
   empiler: nom => registerOverlay(nom, __note('fermer ' + nom)),
   pile: () => overlayStack.length,
   catalogue: c => { CATALOG = c; },
+  lancer: () => globalThis.__lancer(),
 };`;
 
 function charger({ onboarding = false, playerOuvert = false, donnees = {} } = {}) {
@@ -82,8 +85,11 @@ test('exécution : chaque route ouvre le bon écran', () => {
   const s1 = catalogue.groups[0].sessions[0];
   L.ouvrirLienProfond('serein://respirer');
   assert.deepStrictEqual(appels(), ['ecran home', 'respirer']); vider();
+  // Navigation seulement : la séance ne démarre qu'après « Lancer ».
   L.ouvrirLienProfond(`serein://seance/${s1.id}`);
-  assert.match(appels()[1], new RegExp(`^seance ${s1.id} `)); vider();
+  assert.deepStrictEqual(appels(), ['ecran home', `confirmation « ${s1.title} » · ${s1.duration} min`]);
+  L.lancer();
+  assert.match(appels()[2], new RegExp(`^seance ${s1.id} `)); vider();
   L.ouvrirLienProfond('serein://parcours/sommeil');              // sans majuscule
   assert.deepStrictEqual(appels(), ['ecran home', 'parcours Sommeil']); vider();
   L.ouvrirLienProfond('serein://explorer');
@@ -92,16 +98,16 @@ test('exécution : chaque route ouvre le bon écran', () => {
   assert.deepStrictEqual(appels(), ['ecran home', `programme ${catalogue.programs[0].id}`]);
 });
 
-test('exécution : identifiant inconnu → rien d\'autre que l\'accueil', () => {
-  const { L, appels, vider } = charger();
+test('exécution : identifiant inconnu → rien ne bouge, pas même le lecteur en cours', () => {
+  const { L, appels, vider } = charger({ playerOuvert: true });
   L.catalogue(catalogue);
   for (const u of ['serein://seance/inexistante', 'serein://parcours/Inconnu', 'serein://programme/inconnu']) {
     vider(); L.ouvrirLienProfond(u);
-    assert.deepStrictEqual(appels(), ['ecran home'], u);
+    assert.deepStrictEqual(appels(), [], u);
   }
 });
 
-test('programme : lance le jour du jour s\'il est disponible, sinon la fiche, sinon Explorer', () => {
+test('programme : propose le jour du jour (lancé après confirmation), sinon la fiche, sinon Explorer', () => {
   const p = catalogue.programs[0];
   const sans = charger(); sans.L.catalogue(catalogue);
   sans.L.ouvrirLienProfond('serein://programme');
@@ -110,7 +116,10 @@ test('programme : lance le jour du jour s\'il est disponible, sinon la fiche, si
   const dispo = charger({ donnees: { 'serein-program': JSON.stringify({ programId: p.id, doneCount: 1, lastDate: '2026-11-06' }) } });
   dispo.L.catalogue(catalogue);
   dispo.L.ouvrirLienProfond('serein://programme');
-  assert.deepStrictEqual(dispo.appels(), ['ecran home', 'jourProgramme']);
+  const jour2 = catalogue.groups.flatMap(g => g.sessions || g.subgroups.flatMap(x => x.sessions)).find(x => x.id === p.days[1].sessionId);
+  assert.deepStrictEqual(dispo.appels(), ['ecran home', `confirmation Jour 2 · ${jour2.title}`], 'rien ne démarre sans « Lancer »');
+  dispo.L.lancer();
+  assert.deepStrictEqual(dispo.appels().slice(-1), ['jourProgramme']);
 
   const fait = charger({ donnees: { 'serein-program': JSON.stringify({ programId: p.id, doneCount: 2, lastDate: '2026-11-07' }) } });
   fait.L.catalogue(catalogue);

@@ -36,6 +36,7 @@ let timerTotalSeconds = 0;
 let timerRunning = false;
 let currentAmbiance = null;
 let currentAudioBlobUrl = null; // révoqué/remplacé à chaque nouvelle lecture (voir launchPlayer)
+let lectureEnCours = 0;         // change à chaque lancement et à chaque fermeture du lecteur
 let timerAudioCtx = null;
 let timerStartTimestamp = 0;
 let timerElapsedBeforePause = 0;
@@ -207,6 +208,12 @@ function ouvrirLienProfond(url) {
 }
 
 function executerLien({ route, param }) {
+  // Destination vérifiée AVANT de toucher à l'écran : un identifiant inconnu
+  // ne ferme rien (il fermait le lecteur en cours avant d'être rejeté).
+  const seance = route === 'seance' ? findSessionById(param) : null;
+  const parcours = route === 'parcours' ? trouverParcoursParNom(param) : null;
+  if ((route === 'seance' && !seance) || (route === 'parcours' && !parcours)) return;
+  if (route === 'programme' && param && !findProgram(param)) return;
   // Repartir d'un état propre : toutes les surcouches fermées (fiche parcours,
   // respiration, player…), puis l'accueil. Sans ça, la destination s'ouvrait
   // sous ce qui était déjà affiché.
@@ -217,25 +224,35 @@ function executerLien({ route, param }) {
   if (route === 'explorer') { showScreen('explore'); return; }
   showScreen('home');
   if (route === 'respirer') { openBreathing(); return; }
+  // Navigation seulement : une séance ou un jour de programme ne démarre
+  // qu'après un « Lancer » explicite (n'importe quelle app peut ouvrir un lien
+  // serein://, et une séance terminée écrit l'historique et la progression).
   if (route === 'seance') {
-    const f = findSessionById(param);
-    if (!f) return;
-    openVoiceOverlay(f.session.id, f.session.title, f.group.name, f.session.duration + ' min', f.session.file, f.session.fileFem || false, f.group.artwork);
+    const f = seance;
+    confirmerLancementDepuisLien(`« ${f.session.title} » · ${f.session.duration} min`,
+      () => openVoiceOverlay(f.session.id, f.session.title, f.group.name, f.session.duration + ' min', f.session.file, f.session.fileFem || false, f.group.artwork));
     return;
   }
-  if (route === 'parcours') {
-    const g = trouverParcoursParNom(param);
-    if (g) openParcoursOverlay(g.name);
-    return;
-  }
+  if (route === 'parcours') { openParcoursOverlay(parcours.name); return; }
   if (route === 'programme') {
-    if (param) { if (findProgram(param)) openProgramOverlay(param); return; }
+    if (param) { openProgramOverlay(param); return; }
     const state = getProgramState();
     if (!state) { showScreen('explore'); return; }
     const p = findProgram(state.programId);
-    if (p && state.doneCount < p.days.length && isProgramDayAvailable(state)) launchProgramDay();
+    if (p && state.doneCount < p.days.length && isProgramDayAvailable(state)) {
+      const jour = p.days[state.doneCount];
+      const f = jour && findSessionById(jour.sessionId);
+      confirmerLancementDepuisLien(`Jour ${state.doneCount + 1}${f ? ' · ' + f.session.title : ''}`, () => launchProgramDay());
+    }
     else openProgramOverlay(state.programId); // jour fait, ou programme terminé : sa fiche
   }
+}
+
+function confirmerLancementDepuisLien(texte, lancer) {
+  showActionToast('lien-lancement-toast', texte, [
+    { label: '▶ Lancer', onClick: toast => { toast.remove(); lancer(); } },
+    { label: 'Plus tard', ghost: true, onClick: toast => toast.remove() },
+  ]);
 }
 
 function executerLienEnAttente() {
@@ -835,6 +852,7 @@ function closePlayer() {
   if (audio.ended) demanderAvisAuRetour(); else avisAuRetour = false;
 
   clearSleepTimer(); // annule toute minuterie d'extinction en cours
+  lectureEnCours++;  // une résolution audio encore en cours ne lancera rien
   appliquerFinNocturne(false);
   desactiverEcranNoir();
 
@@ -856,6 +874,7 @@ function closePlayer() {
   // affichait l'écran de fin alors que l'utilisateur était ailleurs.
   if (timerStartTimeout) { clearTimeout(timerStartTimeout); timerStartTimeout = null; }
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (timerFinTimeout) { clearTimeout(timerFinTimeout); timerFinTimeout = null; }
   timerRunning = false;
   const timerEngine = document.getElementById('timer-engine');
   if (timerEngine) { timerEngine.pause(); timerEngine.src = ''; }
@@ -1057,7 +1076,15 @@ function launchPlayer(id, title, parcours, duration, filename, voice, artwork, r
 
   const staleBlobUrl = currentAudioBlobUrl;
   currentAudioBlobUrl = null;
+  // La résolution (cache hors ligne) peut prendre du temps : si le lecteur a
+  // été fermé ou une autre séance lancée entre-temps, son résultat est ignoré
+  // (sinon le son démarrait derrière un lecteur fermé, ou sous un autre titre).
+  const lecture = ++lectureEnCours;
   resolveAudioSrc(voice, filename).then(src => {
+    if (lecture !== lectureEnCours) {
+      if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+      return;
+    }
     if (src.startsWith('blob:')) currentAudioBlobUrl = src;
     // Révoquer l'ancien blob seulement après que le nouveau src soit prêt
     // (évite de couper une lecture/replay en cours si l'utilisateur relance vite).
@@ -1089,6 +1116,11 @@ function togglePlay() {
       updatePlayIcon(false);
       setMediaPlaybackState('paused');
     } else {
+      // Toucher pendant la seconde et demie de départ : on démarre tout de
+      // suite et le départ différé est annulé (sinon deux décomptes en
+      // parallèle, dont un orphelin que la fermeture n'arrêtait pas).
+      if (timerStartTimeout) { clearTimeout(timerStartTimeout); timerStartTimeout = null; }
+      if (timerInterval) clearInterval(timerInterval);
       timerRunning = true;
       timerStartTimestamp = Date.now();
       timerEngine.play().catch(() => {});
@@ -2169,6 +2201,10 @@ function dismissDonInvitation() {
 
 function supportFromInvitation() {
   markDonInvitationSeen();
+  // Le formulaire (z-index 250) s'ouvrait sous le lecteur (260), resté ouvert :
+  // invisible, alors que l'invitation était déjà comptée comme vue. Même
+  // enchaînement que « Terminer » vers un programme (suiteApresFin).
+  closePlayer();
   openDon();
 }
 
@@ -4121,10 +4157,12 @@ function applyCatalogVariety(entry, mood, duration) {
   const sub = target.sub && group.subgroups ? group.subgroups.find(s => s.name === target.sub) : null;
   const pool = sub ? sub.sessions
     : (group.subgroups ? group.subgroups.flatMap(s => s.sessions) : group.sessions);
-  const maxMin = duration === 'court' ? 6 : (duration === 'moyen' ? 10 : 99);
+  // Même tranches que le guide (tests/guide.test.js) : jamais au-delà de la
+  // durée choisie. Rien de neuf qui tienne ? On garde la recommandation, même
+  // déjà écoutée, plutôt que de proposer 10 min à qui en a choisi 5.
+  const [minMin, maxMin] = duration === 'court' ? [0, 6] : (duration === 'moyen' ? [5, 10] : [0, 99]);
   const inEntry = new Set([entry.main.title, ...entry.alts.map(a => a.title)]);
-  const fresh = pool.find(s => !played.has(s.title) && !inEntry.has(s.title) && s.duration <= maxMin)
-             || pool.find(s => !played.has(s.title) && !inEntry.has(s.title));
+  const fresh = pool.find(s => !played.has(s.title) && !inEntry.has(s.title) && s.duration >= minMin && s.duration <= maxMin);
   if (!fresh) return entry;
   const rec = recFromSession(fresh, group, sub, 'Pour varier : une séance du même thème que tu n\'as pas encore écoutée');
   return { main: rec, alts: [entry.main, ...entry.alts].slice(0, 2) };
@@ -4787,6 +4825,7 @@ function closeTimerSheet() {
 }
 
 let timerComptabilise = false;     // la pratique de ce minuteur est déjà comptée
+let timerFinTimeout = null;        // affichage différé de l'écran de fin (annulé à la fermeture)
 let minuteurNuit = false;          // lancé par « Rester encore » après une fin de nuit
 const MINUTEUR_MINUTES_COMPTEES = 2;
 
@@ -4889,7 +4928,11 @@ function timerTick() {
     updatePlayIcon(false);
     haptic('success');
     if (!surMp3) { bell.currentTime = 0; bell.play().catch(() => {}); }
-    setTimeout(() => {
+    // Comptée dès la cloche, une seule fois : fermer pendant les 2,5 s qui
+    // suivent comptait sinon la pratique « écourtée » puis la pratique entière.
+    recordTimerCompletion();
+    timerFinTimeout = setTimeout(() => {
+      timerFinTimeout = null;
       document.getElementById('player-main').style.display = 'none';
       document.getElementById('player-main').classList.add('hidden');
       document.getElementById('complete-screen').classList.add('visible');
@@ -4898,7 +4941,6 @@ function timerTick() {
       const retour = document.getElementById('guide-feedback-wrap');
       if (retour) retour.remove();
       preparerSuiteFin(null);
-      recordTimerCompletion();
       // Fin de nuit : comme pour une séance guidée (pas de question ici de toute façon).
       const nuit = minuteurNuit || heureDeNuit();
       appliquerFinNocturne(nuit);

@@ -171,3 +171,11 @@ test('lecteur : écran noir et « Rester encore » présents et branchés', () =
   assert.match(actions, /id="complete-rester"[^>]*onclick="resterEncore\(\)"/, '« Rester encore » parmi les actions de fin, après le bouton principal');
   assert.match(src, /function closePlayer\(\) \{[\s\S]*?desactiverEcranNoir\(\);/, 'fermer le lecteur rallume l\'écran');
 });
+
+// « Soutenir Serein » depuis l'écran de fin : le formulaire (z-index 250)
+// s'ouvrait sous le lecteur resté ouvert (260), donc invisible.
+test('invitation au don : le lecteur est fermé avant d\'ouvrir le formulaire', () => {
+  assert.match(src, /function supportFromInvitation\(\) \{[^}]*closePlayer\(\);\s*openDon\(\);/);
+  const z = nom => Number(indexHtml.match(new RegExp('\\.' + nom + ' \\{[^}]*z-index: (\\d+)'))[1]);
+  assert.ok(z('don-overlay') < z('player-screen'), 'si le don repasse au-dessus du lecteur, ce test peut être revu');
+});

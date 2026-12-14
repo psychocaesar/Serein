@@ -42,6 +42,7 @@ const SHIM = `
   SEANCES_EXIGEANTES: SEANCES_EXIGEANTES,
   MOOD_VALIDATIONS: MOOD_VALIDATIONS,
   GUIDE_FICHES: GUIDE_FICHES,
+  applyCatalogVariety: applyCatalogVariety,
   ARTICLES: ARTICLES,
   CONTEXT_QUESTIONS: CONTEXT_QUESTIONS,
   FILET_SECURITE: FILET_SECURITE,
@@ -274,6 +275,25 @@ test('chaque réponse aux questions de contexte mène à une recommandation déd
 
 test('le filet de sécurité couvre la tristesse et l\'anxiété', () => {
   assert.deepStrictEqual(Object.keys(G.FILET_SECURITE).sort(), ['anxiete', 'tristesse']);
+});
+
+// Variété : quand tout a été écouté, le guide pioche une autre séance du
+// thème. Il retirait alors la limite de durée (« 5 minutes » → 10 min).
+test('la variété ne dépasse jamais la durée choisie, même quand tout a été écouté', () => {
+  const sommeil = catalog.groups.find(g => g.name === 'Sommeil').sessions;
+  const tranche = { court: d => d <= 6, moyen: d => d >= 5 && d <= 10 };
+  for (const duree of ['court', 'moyen']) {
+    storage.clear();
+    // Toutes les séances de la tranche déjà écoutées : seule une séance hors tranche resterait « neuve ».
+    sommeil.filter(x => tranche[duree](x.duration)).forEach(x => G.recordGuidePlay(x.title));
+    for (const ctx of Object.keys(G.GUIDE_MAP.sommeil[duree])) {
+      const rec = G.applyCatalogVariety(G.resolveEntry(G.GUIDE_MAP.sommeil[duree][ctx]), 'sommeil', duree);
+      for (const r of [rec.main, ...rec.alts]) {
+        assert.ok(tranche[duree](parseInt(r.duration, 10)), `sommeil/${duree}/${ctx} : « ${r.title} » dure ${r.duration}`);
+      }
+    }
+  }
+  storage.clear();
 });
 
 test('le guide affiche en permanence le numéro de prévention du suicide', () => {
