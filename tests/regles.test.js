@@ -211,6 +211,47 @@ test('↩ toujours suivi du sélecteur texte (sinon emoji bleu sur iOS)', () => 
   }
 });
 
+// « Réinitialiser ma progression » : la politique de confidentialité y
+// renvoie pour tout effacer. Toute clé écrite dans localStorage doit donc
+// être soit effacée par la réinitialisation, soit déclarée ici comme un
+// réglage ou un marqueur « déjà proposé ». Une nouvelle donnée de pratique
+// oubliée fait échouer ce test (constat de l'audit Codex, déc. 2026).
+test('réinitialisation : chaque donnée de pratique écrite sur l\'appareil est effacée', () => {
+  const app = lire('app/pwa/app.js');
+  const constantes = Object.fromEntries([...app.matchAll(/^const ([A-Z_]+_KEY) = '([^']+)';/gm)].map(m => [m[1], m[2]]));
+  const valeur = t => t.startsWith("'") || t.startsWith('"') ? t.slice(1, -1) : constantes[t];
+  const ecrites = new Set([...app.matchAll(/localStorage\.setItem\(([A-Z_]+|'[^']+'|"[^"]+"),/g)].map(m => valeur(m[1])));
+  const prefs = [...app.matchAll(/savePref\('([^']+)'/g)].map(m => m[1]);
+  prefs.forEach(k => ecrites.add(k));
+  assert.ok(!ecrites.has(undefined), 'clé non résolue : déclarer la constante en « const X_KEY = \'…\'; »');
+  const bloc = app.match(/function clesDonneesUtilisation\(\) \{([\s\S]*?)\n\}/)[1];
+  const effacees = new Set([...bloc.matchAll(/([A-Z_]+_KEY)|'([^']+)'/g)].map(m => m[1] ? constantes[m[1]] : m[2]));
+  const CONSERVEES = new Set([
+    // Réglages
+    'serein-voice', 'serein-theme', 'serein-text-size', 'serein-speed', 'serein-volume',
+    'serein-ambiance-default', 'serein-ambiance-volume', 'serein-reminder-enabled', 'serein-reminder-time',
+    'serein-bells', 'serein-wifi-only', 'serein-onboarding-vu',
+    // Marqueurs « déjà proposé » : ne pas resolliciter quelqu'un qui a répondu
+    'serein_invitation_don_vue', 'serein-reminder-prompt-vue', 'serein-store-review-demande',
+  ]);
+  const oubliees = [...ecrites].filter(k => !effacees.has(k) && !CONSERVEES.has(k));
+  assert.deepStrictEqual(oubliees, [], 'à ajouter dans clesDonneesUtilisation() ou, si c\'est un réglage, ici');
+  assert.match(app, /function confirmResetProgress\(\) \{[\s\S]*?NATIVE_MIRROR_KEYS\.forEach\(removeFromNative\)/, 'la copie native doit être effacée aussi');
+});
+
+// La politique et les fiches ne doivent pas contredire l'app.
+test('confidentialité : textes alignés avec l\'app (pas de série, pas de « aucune donnée ne quitte »)', () => {
+  assert.doesNotMatch(lire('app/pwa/privacy.html'), /série de jours/, 'compteur retiré de l\'app');
+  for (const f of ['fastlane/metadata/fr-FR/description.txt', 'fastlane/metadata/android/fr-FR/full_description.txt']) {
+    assert.doesNotMatch(lire(f), /aucune donnée ne quitte/i, f + ' : le serveur audio voit le fichier demandé');
+  }
+  // Le don transmet l'e-mail : le manifeste iOS doit le déclarer, sans pistage.
+  const manifeste = lire('app/ios/App/App/PrivacyInfo.xcprivacy');
+  assert.match(manifeste, /NSPrivacyCollectedDataTypeEmailAddress/);
+  assert.doesNotMatch(manifeste, /<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<true\/>/);
+  assert.match(manifeste, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+});
+
 // Le manifeste de confidentialité existait sans être rattaché à la cible :
 // l'archive iOS ne le contenait pas (constat de l'audit Codex, déc. 2026).
 test('iOS : PrivacyInfo.xcprivacy est livré dans l\'app (phase Resources de la cible)', () => {

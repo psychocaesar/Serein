@@ -849,7 +849,6 @@ function closePlayer() {
   // Séance de programme quittée sans aller au bout : ne pas valider le jour.
   if (!audio.ended) programDayInProgress = null;
   oublierFinEnAttente();
-  if (audio.ended) demanderAvisAuRetour(); else avisAuRetour = false;
 
   clearSleepTimer(); // annule toute minuterie d'extinction en cours
   lectureEnCours++;  // une résolution audio encore en cours ne lancera rien
@@ -2470,17 +2469,19 @@ function showReminderPromptToast() {
 // ne retombe). Plugin natif in-app review (pas de redirection vers le store) :
 // Apple/Google gèrent eux-mêmes leurs propres quotas d'affichage, notre seul
 // rôle est de ne pas re-solliciter une fois que c'est fait.
-// Moment : au RETOUR à l'accueil après la séance, jamais sur l'écran de fin,
-// où la fenêtre recouvrait « Cette séance était… ». Et jamais liée à la
-// réponse donnée : Google interdit de poser une question d'opinion avant la
-// fenêtre d'avis. Pas la même séance que l'invitation au don (une demande à
+// Moment : à l'OUVERTURE suivante de l'app (demanderAvisEnAttente), jamais
+// sur l'écran de fin ni au retour juste après : la question « Cette séance
+// était… » venait d'être posée, et Google déconseille une question d'opinion
+// juste avant la fenêtre d'avis. Jamais liée à la réponse donnée. Pas la même séance que l'invitation au don (une demande à
 // la fois) : elle attend alors la séance suivante.
 const STORE_REVIEW_SEUIL = 5;
 const STORE_REVIEW_SEEN_KEY = 'serein-store-review-demande';
-let avisAuRetour = false;
+// Google Play déconseille de demander un avis juste après une question
+// d'opinion (« Cette séance était… ») : le seuil atteint, la demande attend
+// la prochaine ouverture de l'app.
+const STORE_REVIEW_A_DEMANDER_KEY = 'serein-store-review-a-demander';
 
 function preparerDemandeAvis() {
-  avisAuRetour = false;
   try {
     if (localStorage.getItem(STORE_REVIEW_SEEN_KEY)) return; // une seule fois, jamais relancée
     if (!(typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform())) return;
@@ -2488,18 +2489,20 @@ function preparerDemandeAvis() {
     if ((getStats().sessions || 0) < STORE_REVIEW_SEUIL) return;
     const don = document.getElementById('complete-don');
     if (don && don.style.display !== 'none') return; // invitation au don affichée : séance suivante
-    avisAuRetour = true;
+    localStorage.setItem(STORE_REVIEW_A_DEMANDER_KEY, 'true');
   } catch(e) {}
 }
 
-function demanderAvisAuRetour() {
-  if (!avisAuRetour) return;
-  avisAuRetour = false;
+// À l'ouverture de l'app, une fois l'accueil affiché : loin de toute question.
+function demanderAvisEnAttente() {
   try {
+    if (localStorage.getItem(STORE_REVIEW_A_DEMANDER_KEY) !== 'true') return;
+    if (localStorage.getItem(STORE_REVIEW_SEEN_KEY)) { localStorage.removeItem(STORE_REVIEW_A_DEMANDER_KEY); return; }
     const plugin = window.Capacitor?.Plugins?.InAppReview;
     if (!plugin) return;
+    localStorage.removeItem(STORE_REVIEW_A_DEMANDER_KEY);
     localStorage.setItem(STORE_REVIEW_SEEN_KEY, 'true');
-    setTimeout(() => { plugin.requestReview().catch(() => {}); }, 800); // une fois l'accueil affiché
+    setTimeout(() => { plugin.requestReview().catch(() => {}); }, 3000);
   } catch(e) {}
 }
 
@@ -3473,19 +3476,31 @@ function toggleFaq(item) {
   }
 }
 
+// Données d'utilisation effacées par « Réinitialiser ma progression ». La
+// politique de confidentialité y renvoie pour tout effacer : la liste doit
+// couvrir tout ce que la pratique laisse sur l'appareil (test regles.test.js).
+// Restent les réglages (voix, thème, texte, vitesse, volumes, ambiance,
+// rappel, Wi-Fi) et les marqueurs « déjà proposé » (don, avis, rappel), pour
+// ne pas resolliciter quelqu'un qui a déjà répondu.
+// (Fonction et non constante : certaines clés sont déclarées plus bas dans le fichier.)
+function clesDonneesUtilisation() {
+  return [
+  'serein-stats', 'serein-history', 'serein-feedback', 'serein-mood-log', 'serein-support-shown',
+  RESUME_KEY, FIN_EN_ATTENTE_KEY, PROGRAM_KEY, 'serein-favoris', GUIDE_SESSION_KEY,
+  DON_COUNT_KEY, REMINDER_REPORTE_KEY, STORE_REVIEW_A_DEMANDER_KEY, ERROR_LOG_KEY,
+  ];
+}
+
 function confirmResetProgress() {
-  if (!confirm('Réinitialiser toute ta progression ?\n\nCette action supprimera tes statistiques et ton historique de séances. Elle est irréversible.')) return;
+  if (!confirm('Réinitialiser toute ta progression ?\n\nCette action supprimera tes statistiques, ton historique, ta séance en cours, ton programme, tes favoris et tes réponses au guide. Tes réglages sont conservés. Elle est irréversible.')) return;
   try {
-    localStorage.removeItem('serein-stats');
-    localStorage.removeItem('serein-history');
-    localStorage.removeItem('serein-feedback');
-    localStorage.removeItem('serein-mood-log');
-    localStorage.removeItem('serein-support-shown');
-    removeFromNative('serein-stats');
-    removeFromNative('serein-history');
-    document.documentElement.classList.remove('has-sessions');
-    loadStats();
+    clesDonneesUtilisation().forEach(k => localStorage.removeItem(k));
+    NATIVE_MIRROR_KEYS.forEach(removeFromNative);
+    publierEtatWidget(); // le widget repart de zéro lui aussi
   } catch(e) {}
+  // Recharger plutôt que rafraîchir écran par écran : accueil, carte
+  // « Reprendre », programme, favoris et pratique repartent tous de zéro.
+  location.reload();
 }
 
 // ── GUIDE CHATBOT ──
@@ -5637,6 +5652,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateMoodChips();
   await renderSessionList();
   rattraperFinEnAttente(); // séance fermée au tout dernier moment la fois d'avant
+  demanderAvisEnAttente(); // avis sur le store, s'il attendait depuis la dernière séance
   initialiserLiensProfonds();
   executerLienEnAttente(); // lien arrivé avant le chargement du catalogue
   publierEtatWidget();

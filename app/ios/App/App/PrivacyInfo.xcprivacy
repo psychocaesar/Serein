@@ -4,9 +4,37 @@
 <plist version="1.0">
 <dict>
 
-  <!-- Serein ne collecte aucune donnée utilisateur -->
+  <!-- Pour méditer, rien n'est collecté. Seul un don (facultatif) transmet
+       l'e-mail du donateur et passe un paiement par Stripe : déclarés ici,
+       utilisés uniquement pour traiter le don, jamais pour du pistage.
+       À garder aligné avec App Store Connect et la politique (privacy.html). -->
   <key>NSPrivacyCollectedDataTypes</key>
-  <array/>
+  <array>
+    <dict>
+      <key>NSPrivacyCollectedDataType</key>
+      <string>NSPrivacyCollectedDataTypeEmailAddress</string>
+      <key>NSPrivacyCollectedDataTypeLinked</key>
+      <true/>
+      <key>NSPrivacyCollectedDataTypeTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypePurposes</key>
+      <array>
+        <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+      </array>
+    </dict>
+    <dict>
+      <key>NSPrivacyCollectedDataType</key>
+      <string>NSPrivacyCollectedDataTypePaymentInfo</string>
+      <key>NSPrivacyCollectedDataTypeLinked</key>
+      <true/>
+      <key>NSPrivacyCollectedDataTypeTracking</key>
+      <false/>
+      <key>NSPrivacyCollectedDataTypePurposes</key>
+      <array>
+        <string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+      </array>
+    </dict>
+  </array>
 
   <!-- Serein ne fait aucun tracking publicitaire -->
   <key>NSPrivacyTracking</key>

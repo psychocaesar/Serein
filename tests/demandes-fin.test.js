@@ -17,7 +17,7 @@ const indexHtml = fs.readFileSync(path.join(PWA_DIR, 'index.html'), 'utf8');
 const SHIM = `
 ;donsDisponibles = () => true;
 globalThis.__d = {
-  afficherInvitationDon, preparerDemandeAvis, demanderAvisAuRetour,
+  afficherInvitationDon, preparerDemandeAvis, demanderAvisEnAttente,
   DON_INVITATION_SEUIL, STORE_REVIEW_SEUIL,
   finNocturne, maybeShowReminderPrompt, REMINDER_PROMPT_SEEN_KEY, REMINDER_REPORTE_KEY,
   seance: s => { currentSession = s; },
@@ -76,19 +76,21 @@ test('invitation au don : plus rien sur l\'accueil, le bloc vit dans l\'écran d
   assert.match(src, /showCompletionFeedback\(\);\s*\n\s*if \(currentSession[^\n]*afficherInvitationDon\(\)/, 'branchée après le retour de séance');
 });
 
-test('avis sur le store : rien sur l\'écran de fin, la fenêtre s\'ouvre au retour à l\'accueil', () => {
+test('avis sur le store : ni sur l\'écran de fin ni au retour, seulement à l\'ouverture suivante', () => {
   const { D, store, avis, clock } = charger();
   store.set('serein-stats', JSON.stringify({ sessions: D.STORE_REVIEW_SEUIL }));
-  D.preparerDemandeAvis();                 // fin de la séance
+  D.preparerDemandeAvis();                 // fin de la séance : la demande est mise en attente
   clock.tick(10000);
-  assert.strictEqual(avis.demandes, 0, 'aucune fenêtre par-dessus l\'écran de fin');
-  D.demanderAvisAuRetour();                // closePlayer, séance allée au bout
-  clock.tick(1000);
+  assert.strictEqual(avis.demandes, 0, 'rien juste après « Cette séance était… »');
+  assert.strictEqual(store.get('serein-store-review-a-demander'), 'true');
+  D.demanderAvisEnAttente();               // ouverture suivante de l'app
+  clock.tick(5000);
   assert.strictEqual(avis.demandes, 1);
   assert.strictEqual(store.get('serein-store-review-demande'), 'true');
+  assert.ok(!store.has('serein-store-review-a-demander'));
   D.preparerDemandeAvis();
-  D.demanderAvisAuRetour();
-  clock.tick(1000);
+  D.demanderAvisEnAttente();
+  clock.tick(5000);
   assert.strictEqual(avis.demandes, 1, 'une seule fois, jamais relancée');
 });
 
@@ -97,22 +99,25 @@ test('avis sur le store : pas la même séance que l\'invitation au don', () => 
   store.set('serein-stats', JSON.stringify({ sessions: 12 }));
   elements['complete-don'].style.display = '';   // invitation affichée sur cet écran de fin
   D.preparerDemandeAvis();
-  D.demanderAvisAuRetour();
-  clock.tick(1000);
+  D.demanderAvisEnAttente();
+  clock.tick(5000);
   assert.strictEqual(avis.demandes, 0);
   assert.ok(!store.has('serein-store-review-demande'), 'reportée, pas consommée');
   elements['complete-don'].style.display = 'none'; // séance suivante
   D.preparerDemandeAvis();
-  D.demanderAvisAuRetour();
-  clock.tick(1000);
+  D.demanderAvisEnAttente();
+  clock.tick(5000);
   assert.strictEqual(avis.demandes, 1);
 });
 
-test('avis sur le store : branchements (fin → préparation, fermeture du player → demande)', () => {
+test('avis sur le store : branchements (fin → mise en attente, ouverture de l\'app → demande)', () => {
   const finDeSeance = src.match(/audio\.addEventListener\('ended', \(\) => \{[\s\S]*?\n\}\);/)[0];
   assert.ok(!/requestReview/.test(finDeSeance), 'la fenêtre ne doit pas partir de l\'écran de fin');
   assert.match(finDeSeance, /preparerDemandeAvis\(\)/);
-  assert.match(src, /function closePlayer\(\) \{[\s\S]*?if \(audio\.ended\) demanderAvisAuRetour\(\)/);
+  const fermeture = src.match(/function closePlayer\(\) \{[\s\S]*?\n\}/)[0];
+  assert.ok(!/demanderAvis|requestReview/.test(fermeture), 'rien au retour juste après la séance');
+  const demarrage = src.match(/document\.addEventListener\('DOMContentLoaded'[\s\S]*?\n\}\);/)[0];
+  assert.match(demarrage, /demanderAvisEnAttente\(\)/);
   // Jamais déclenchée par la réponse au retour de séance (règle Google Play).
   const retour = src.match(/function showCompletionFeedback\(\) \{[\s\S]*?\n\}/)[0];
   assert.ok(!/demanderAvis|requestReview|preparerDemandeAvis/.test(retour));
