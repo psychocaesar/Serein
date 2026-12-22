@@ -250,7 +250,7 @@ function executerLien({ route, param }) {
 
 function confirmerLancementDepuisLien(texte, lancer) {
   showActionToast('lien-lancement-toast', texte, [
-    { label: '▶ Lancer', onClick: toast => { toast.remove(); lancer(); } },
+    { label: '▶\uFE0E Lancer', onClick: toast => { toast.remove(); lancer(); } },
     { label: 'Plus tard', ghost: true, onClick: toast => toast.remove() },
   ]);
 }
@@ -282,15 +282,22 @@ const ONBOARDING_TOTAL = 3;
 
 function renderOnboarding() {
   const track = document.getElementById('ob-track');
-  if (track) track.style.transform = 'translateX(-' + (onboardingIndex * 100) + '%)';
+  if (track) {
+    track.style.transform = 'translateX(-' + (onboardingIndex * 100) + '%)';
+    // Une carte à la fois, pour le lecteur d'écran aussi.
+    [...track.children].forEach((carte, k) => { carte.inert = k !== onboardingIndex; });
+  }
   const dots = document.getElementById('ob-dots');
   if (dots) [...dots.children].forEach((d, k) => d.classList.toggle('on', k === onboardingIndex));
   const next = document.getElementById('ob-next');
   if (next) next.textContent = onboardingIndex === ONBOARDING_TOTAL - 1 ? 'Commencer' : 'Suivant';
 }
 function onboardingNext() {
-  if (onboardingIndex < ONBOARDING_TOTAL - 1) { onboardingIndex++; renderOnboarding(); }
-  else finishOnboarding();
+  if (onboardingIndex < ONBOARDING_TOTAL - 1) {
+    onboardingIndex++;
+    renderOnboarding();
+    if (fenetreActive) focaliser(cibleFenetre(fenetreActive));
+  } else finishOnboarding();
 }
 function finishOnboarding() {
   try { localStorage.setItem('serein-onboarding-vu', 'true'); } catch(_) {}
@@ -333,7 +340,11 @@ function showScreen(id) {
   SCREENS.forEach(s => {
     document.getElementById(s).classList.toggle('active', s === id);
     const btn = document.getElementById('nav-' + s);
-    if (btn) btn.classList.toggle('active', s === id);
+    if (btn) {
+      btn.classList.toggle('active', s === id);
+      if (s === id) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    }
   });
   window.scrollTo(0, 0);
   if (id === 'guide') showGuideView('comprendre');
@@ -722,7 +733,7 @@ function openVoiceOverlay(id, title, parcours, duration, filenameMasc, filenameF
   selectedVoice = 'masculine';
   document.getElementById('voice-sheet-hint').style.display = '';
   const lancer = document.getElementById('voice-sheet-launch');
-  lancer.textContent = '▶ Lancer la séance';
+  lancer.textContent = '▶\uFE0E Lancer la séance';
   lancer.setAttribute('aria-label', 'Lancer la séance'); // sans le ▶ lu à voix haute
   document.querySelectorAll('.voice-option').forEach(o => o.classList.remove('selected'));
   document.getElementById('vopt-masculine').classList.add('selected');
@@ -1110,7 +1121,7 @@ function launchPlayer(id, title, parcours, duration, filename, voice, artwork, r
       updatePlayIcon(true);
       if (!pendingResumeTime) playBell();
     }).catch(() => {
-      document.getElementById('audio-loading').textContent = 'Appuie sur ▶ pour démarrer';
+      document.getElementById('audio-loading').textContent = 'Appuie sur ▶\uFE0E pour démarrer';
       updatePlayIcon(false);
     });
   });
@@ -1167,6 +1178,7 @@ function togglePlay() {
 function updatePlayIcon(playing) {
   document.getElementById('icon-play').style.display = playing ? 'none' : '';
   document.getElementById('icon-pause').style.display = playing ? '' : 'none';
+  document.getElementById('play-btn').setAttribute('aria-label', playing ? 'Mettre en pause' : 'Lire');
   notifyNativePlayback();
 }
 
@@ -1200,7 +1212,11 @@ audio.addEventListener('timeupdate', () => {
   document.getElementById('progress-fill').style.width = pct + '%';
   document.getElementById('progress-thumb').style.left = pct + '%';
   document.getElementById('time-current').textContent = fmt(audio.currentTime);
-  document.getElementById('progress-track').setAttribute('aria-valuenow', Math.round(pct));
+  const piste = document.getElementById('progress-track');
+  if (piste.getAttribute('aria-valuenow') !== String(Math.round(pct))) {
+    piste.setAttribute('aria-valuenow', Math.round(pct));
+    piste.setAttribute('aria-valuetext', fmt(audio.currentTime) + ' sur ' + fmt(audio.duration));
+  }
   saveResumePoint();
   if (!audio.ended) suivreFinEnAttente(audio.currentTime, audio.duration);
   if ('mediaSession' in navigator && navigator.mediaSession.setPositionState) {
@@ -2594,6 +2610,14 @@ function showGuideView(view) {
   const resultat = document.getElementById('guide-result');
   if (view === 'chat' && from === 'article' && resultat && resultat.style.display !== 'none') resultat.scrollIntoView({ block: 'start' });
   else window.scrollTo(0, 0);
+  // Article ouvert dans l'onglet Apprendre : le focus va à son titre, puis
+  // revient au lien (par-dessus une fiche parcours : voir FENETRES).
+  if (article && !article.classList.contains('article-peek-parcours')) {
+    if (view === 'article') {
+      declencheurs.set(article, dernierActive);
+      focaliser(document.getElementById('article-title'));
+    } else if (from === 'article' && !fenetreActive) rendreFocus(article);
+  }
   // Bouton retour : chaque niveau de profondeur du guide est une entrée d'historique
   const dFrom = currentGuideDepth;
   const dTo = view === 'article' && from === 'chat' ? 2 : (GUIDE_DEPTH[view] || 0);
@@ -3570,6 +3594,16 @@ function confirmResetProgress() {
   location.reload();
 }
 
+// ── ANNONCES AU LECTEUR D'ÉCRAN ──
+// Ce qui change sans que le focus bouge. Vidée d'abord : un texte identique au
+// précédent ne serait pas relu.
+function annoncer(texte, zone = 'annonces') {
+  const el = document.getElementById(zone);
+  if (!el) return;
+  el.textContent = '';
+  setTimeout(() => { el.textContent = texte; }, 50);
+}
+
 // ── GUIDE CHATBOT ──
 // Chaque entrée = une recommandation principale + des alternatives.
 // Deux durées seulement (« 5 minutes » / « 5 à 10 minutes ») : le catalogue
@@ -3806,7 +3840,7 @@ function showGuideResult(entry) {
     btn.className = 'btn ' + (isMain ? 'btn-primary' : 'btn-ghost') + ' guide-rec-btn';
     btn.dataset.id = id;
     btn.style.width = '100%';
-    btn.textContent = '▶ Lancer';
+    btn.textContent = '▶\uFE0E Lancer';
     btn.setAttribute('aria-label', 'Lancer ' + rec.title);
     btn.addEventListener('click', () => {
       openVoiceOverlay(rec.id, rec.title, rec.parcours, rec.duration, rec.file, rec.fileFem || false, rec.artwork);
@@ -3864,6 +3898,9 @@ function showGuideResult(entry) {
 
   res.appendChild(wrap);
 
+  res.setAttribute('role', 'region');
+  res.setAttribute('aria-label', prendreBulles() || 'Recommandation');
+  focaliserGuide(res);
   res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
@@ -4411,6 +4448,7 @@ async function initGuide() {
   if (guideInitialized) return;
   guideInitialized = true;
   conversationGuide++;
+  prendreBulles();
 
   const win = document.getElementById('chat-window');
   const res = document.getElementById('guide-result');
@@ -4525,7 +4563,7 @@ async function onMoodChoice(value) {
     addBotBubble("Pas de problème. Je te propose une petite pause de 2 minutes pour t'observer, puis on reprend ensemble.");
     await delay(600);
     addChoices([
-      { label: '▶ Lancer la pause', value: 'launch_obs' },
+      { label: '▶\uFE0E Lancer la pause', value: 'launch_obs' },
       { label: '↩\uFE0E Choisir quand même', value: 'back'   }
     ], (v) => {
       clearChoices();
@@ -4632,7 +4670,27 @@ function delay(ms) {
   return new Promise(r => setTimeout(() => { if (conversation === conversationGuide) r(); }, ms));
 }
 
+// Bulles pas encore lues par le lecteur d'écran. Répondre supprime le bouton
+// touché : le focus va donc aux réponses suivantes, dont le groupe porte le
+// texte des bulles. Sans réponse à donner (fin de conversation), annoncées.
+let bullesALire = [];
+let annonceBulles = null;
+
+function prendreBulles() {
+  clearTimeout(annonceBulles);
+  const texte = bullesALire.join(' ').replace(/\p{Extended_Pictographic}\uFE0F?/gu, '').replace(/\s+/g, ' ').trim();
+  bullesALire = [];
+  return texte;
+}
+
+function focaliserGuide(el) {
+  if (currentGuideView === 'chat' && !fenetreActive && document.getElementById('guide').classList.contains('active')) focaliser(el);
+}
+
 function addBotBubble(text) {
+  bullesALire.push(text);
+  clearTimeout(annonceBulles);
+  annonceBulles = setTimeout(() => annoncer(prendreBulles()), 1500);
   const win = document.getElementById('chat-window');
   const row = document.createElement('div');
   row.className = 'chat-bot-row';
@@ -4649,6 +4707,7 @@ function addBotBubble(text) {
 }
 
 function addUserBubble(text) {
+  prendreBulles();
   const win = document.getElementById('chat-window');
   const div = document.createElement('div');
   div.className = 'chat-bubble user'; div.textContent = text;
@@ -4659,6 +4718,8 @@ function addChoices(choices, cb) {
   const win = document.getElementById('chat-window');
   const wrap = document.createElement('div');
   wrap.className = 'chat-choices'; wrap.id = 'current-choices';
+  wrap.setAttribute('role', 'group');
+  wrap.setAttribute('aria-label', prendreBulles() || 'Réponses possibles');
   choices.forEach(c => {
     const btn = document.createElement('button');
     btn.className = 'chat-choice'; btn.textContent = c.label;
@@ -4670,6 +4731,7 @@ function addChoices(choices, cb) {
     wrap.appendChild(btn);
   });
   win.appendChild(wrap); win.scrollTop = win.scrollHeight;
+  focaliserGuide(wrap);
 }
 
 function clearChoices() {
@@ -4762,8 +4824,8 @@ function startBreathing() {
   breathCounted = false;
   breathStartTime = Date.now();
   const btn = document.getElementById("breathBtn");
-  btn.textContent = "⏹ Arrêter";
-  btn.setAttribute("aria-label", "Arrêter la respiration guidée");
+  btn.textContent = "Arrêter";
+  libelleRespiration("Arrêter la respiration guidée");
   runBreathPhase();
 }
 
@@ -4777,9 +4839,14 @@ function stopBreathing() {
   breathActive = false;
   clearTimeout(breathTimer);
   const btn = document.getElementById("breathBtn");
-  btn.textContent = "▶ Commencer";
-  btn.setAttribute("aria-label", "Démarrer la respiration guidée");
+  btn.textContent = "▶\uFE0E Commencer";
+  libelleRespiration("Démarrer la respiration guidée");
   resetBreathCircle();
+}
+
+// Le cercle et le bouton font la même chose : même libellé.
+function libelleRespiration(texte) {
+  ["breathBtn", "breathCircle"].forEach(id => document.getElementById(id).setAttribute("aria-label", texte));
 }
 
 function resetBreathCircle() {
@@ -4805,6 +4872,7 @@ function runBreathPhase() {
   const isHold = !isInspire && !isExpire; // "Retiens" (boîte, 4-7-8)
 
   document.getElementById("breathPhaseText").textContent = label;
+  annoncer(label, "breath-annonces"); // la phase, jamais le décompte
 
   // Cloche aiguë à l'inspiration, grave à l'expiration ; les paliers
   // "Retiens" restent silencieux (seule l'haptique les marque).
@@ -4879,10 +4947,11 @@ function finishBreathSession() {
   document.getElementById("breathPhaseText").innerHTML = "Séance<br>terminée";
   document.getElementById("breathCountdown").textContent = "";
   document.getElementById("breathInfo").textContent = "Bravo, tu as pris ce temps pour toi.";
+  annoncer("Séance terminée. Bravo, tu as pris ce temps pour toi.", "breath-annonces");
   setBreathRingProgress(1, true);
   const btn = document.getElementById("breathBtn");
-  btn.textContent = "▶ Recommencer";
-  btn.setAttribute("aria-label", "Recommencer la respiration guidée");
+  btn.textContent = "▶\uFE0E Recommencer";
+  libelleRespiration("Recommencer la respiration guidée");
 }
 
 function openBreathing() {
@@ -5833,7 +5902,7 @@ document.addEventListener('keydown', e => {
 // Choix exclusifs (ambiance, voix) : la sélection n'est qu'une classe CSS,
 // que le lecteur d'écran ne voit pas. aria-pressed la suit, d'un seul endroit,
 // quel que soit le code qui change la classe.
-const CHOIX_SELECTEUR = '.ambiance-btn, .ambiance-settings-btn, .voice-option';
+const CHOIX_SELECTEUR = '.ambiance-btn, .ambiance-settings-btn, .voice-option, .speed-btn, .seg-btn';
 function synchroniserChoix(el) {
   el.setAttribute('aria-pressed', String(el.classList.contains('active') || el.classList.contains('selected')));
 }
@@ -5843,6 +5912,118 @@ if (typeof MutationObserver !== 'undefined') {
     for (const m of mutations) if (m.target.matches && m.target.matches(CHOIX_SELECTEUR)) synchroniserChoix(m.target);
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 }
+
+// ── FENÊTRES : FOCUS ET ARRIÈRE-PLAN ──
+// Lecteur d'écran et clavier : quand une fenêtre s'ouvre, le focus y entre, ce
+// qu'elle recouvre devient inerte, et sa fermeture rend le focus à ce qui
+// l'avait ouverte. Un seul endroit observe les fenêtres ouvertes, plutôt que
+// chacune des fonctions qui les ouvrent ou les ferment : toute nouvelle
+// fenêtre s'ajoute ici, dans l'ordre d'empilement (du fond vers le dessus).
+const FENETRES = [
+  'breath-overlay', 'parcours-overlay', 'program-overlay', 'pratique-overlay', 'don-overlay',
+  'guide-article', // seulement quand l'article recouvre une fiche parcours restée ouverte
+  'player-screen', 'options-sheet', 'ecran-noir',
+  'voice-overlay', 'timer-sheet-backdrop', 'ambiance-settings-backdrop', 'report-sheet-backdrop',
+  'onboarding-overlay'
+];
+const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]';
+// Jamais inertes : messages flottants (posés au-dessus de tout) et sons.
+const HORS_ISOLEMENT = 'script, style, audio, [role="status"], #sw-update-toast, #annonces';
+
+let fenetreActive = null;           // élément de la fenêtre du dessus
+let fenetresOuvertes = new Set();
+let finAffichee = false;
+let elementsInertes = new Set();
+const declencheurs = new Map();     // fenêtre → ce qui l'a ouverte
+// WebKit ne donne pas le focus à un bouton qu'on touche : activeElement ne
+// suffit pas, on retient le dernier élément activé.
+let dernierActive = null;
+
+function fenetreOuverte(el) {
+  if (!el) return false;
+  if (el.id === 'ecran-noir') return !el.hidden && fenetreOuverte(document.getElementById('player-screen'));
+  if (el.id === 'options-sheet') return el.classList.contains('open') && fenetreOuverte(document.getElementById('player-screen'));
+  if (el.id === 'guide-article') return el.classList.contains('article-peek-parcours');
+  if (el.id === 'onboarding-overlay') return document.documentElement.classList.contains('needs-onboarding');
+  return el.classList.contains('open');
+}
+
+function focaliser(el) {
+  if (!el) return;
+  if (!el.matches(FOCUSABLE)) el.setAttribute('tabindex', '-1');
+  el.focus({ preventScroll: true });
+}
+
+function peutRecevoirFocus(el) {
+  return !!el && el.isConnected && el.getClientRects().length > 0 && !el.closest('[inert]') && !el.disabled;
+}
+
+function cibleFenetre(el) {
+  if (el.id === 'player-screen' && document.getElementById('complete-screen').classList.contains('visible')) return el.querySelector('#complete-screen h2');
+  if (el.id === 'guide-article') return document.getElementById('article-title');
+  if (el.id === 'onboarding-overlay') return el.querySelectorAll('.ob-slide h1')[onboardingIndex];
+  return el;
+}
+
+function rendreFocus(fenetre) {
+  // Le déclencheur peut lui-même appartenir à une fenêtre refermée (« Lancer »
+  // dans le choix de voix) : on remonte alors à ce qui avait ouvert celle-ci.
+  let cible = declencheurs.get(fenetre);
+  for (let i = 0; i < FENETRES.length && cible && !peutRecevoirFocus(cible); i++) {
+    const parente = FENETRES.map(id => document.getElementById(id)).reverse().find(f => f && f.contains(cible) && !fenetreOuverte(f));
+    cible = parente ? declencheurs.get(parente) : null;
+  }
+  if (!peutRecevoirFocus(cible)) cible = fenetreActive ? cibleFenetre(fenetreActive) : document.querySelector('.screen.active h1');
+  focaliser(cible);
+}
+
+function isolerFenetre(el) {
+  const inertes = new Set();
+  for (let n = el; n && n !== document.body && n.parentElement; n = n.parentElement) {
+    for (const voisin of n.parentElement.children) if (voisin !== n && !voisin.matches(HORS_ISOLEMENT)) inertes.add(voisin);
+  }
+  elementsInertes.forEach(x => { if (!inertes.has(x)) x.inert = false; });
+  inertes.forEach(x => { x.inert = true; });
+  elementsInertes = inertes;
+}
+
+function suivreFenetres() {
+  const ouvertes = FENETRES.map(id => document.getElementById(id)).filter(fenetreOuverte);
+  const dessus = ouvertes[ouvertes.length - 1] || null;
+  const fin = document.getElementById('complete-screen').classList.contains('visible');
+  const finChange = fin !== finAffichee;
+  finAffichee = fin;
+  const avant = fenetreActive, dejaOuvertes = fenetresOuvertes;
+  fenetresOuvertes = new Set(ouvertes);
+  if (dessus !== avant) {
+    fenetreActive = dessus;
+    isolerFenetre(dessus);
+    if (dessus && !dejaOuvertes.has(dessus)) {
+      const actif = document.activeElement;
+      declencheurs.set(dessus, dernierActive || (actif !== document.body ? actif : null));
+      focaliser(cibleFenetre(dessus));
+    } else {
+      rendreFocus(avant);
+    }
+  } else if (finChange && dessus && dessus.id === 'player-screen') {
+    // Séance terminée : le bouton qui avait le focus vient de disparaître.
+    focaliser(fin ? cibleFenetre(dessus) : document.getElementById('play-btn'));
+  }
+}
+
+if (typeof MutationObserver !== 'undefined') {
+  document.addEventListener('click', e => { dernierActive = e.target.closest ? e.target.closest(FOCUSABLE) : null; }, true);
+  new MutationObserver(suivreFenetres).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+  suivreFenetres();
+}
+
+// Échap ferme la fenêtre du dessus, comme le bouton retour d'Android.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !fenetreActive || fenetreActive.id === 'onboarding-overlay') return;
+  e.preventDefault();
+  if (fenetreActive.id === 'ecran-noir') desactiverEcranNoir();
+  else goBack();
+});
 
 // ── INIT ──
 document.addEventListener('DOMContentLoaded', async () => {
@@ -5900,9 +6081,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (el) el.addEventListener('click', e => { if (e.target === el) close(); });
   });
   // Options du player : tap en dehors de la sheet la referme
-  document.getElementById('player-main').addEventListener('click', () => {
+  // (écouté sur tout le lecteur : ce que la sheet recouvre est inerte)
+  document.getElementById('player-screen').addEventListener('click', e => {
     const sheet = document.getElementById('options-sheet');
-    if (sheet.classList.contains('open')) toggleOptionsSheet();
+    if (sheet.classList.contains('open') && !sheet.contains(e.target)) toggleOptionsSheet();
   });
 
   // Swipe down to close ambient sound sheet

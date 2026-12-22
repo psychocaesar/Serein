@@ -212,7 +212,7 @@ test('cartes de séance : compactes, sans redite du parcours dans sa propre fich
 test('lecteur : le signalement est rangé dans les réglages, pas dans la barre du bas', () => {
   const barre = bloc('<div class="player-toolbar">', '<!-- Écran de fin -->');
   assert.doesNotMatch(barre, /openReportSheet/);
-  const reglages = bloc('<div class="player-options-sheet" id="options-sheet">', '<!-- ACCUEIL -->');
+  const reglages = bloc('<div class="player-options-sheet" id="options-sheet"', '<!-- ACCUEIL -->');
   assert.match(reglages, /openReportSheet\(\)/);
 });
 
@@ -223,7 +223,7 @@ test('lecteur : sombre dans les deux thèmes, son dégradé aussi', () => {
 
 test('respiration : une seule commande pour démarrer', () => {
   assert.doesNotMatch(indexHtml + appJs, /Appuie<br>pour commencer/, 'le cercle et le bouton proposaient tous deux de commencer');
-  assert.match(indexHtml, /id="breathBtn"[^>]*>▶ Commencer</);
+  assert.match(indexHtml, /id="breathBtn"[^>]*>▶&#xFE0E; Commencer</);
 });
 
 // ── Don ──

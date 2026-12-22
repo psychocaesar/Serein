@@ -141,8 +141,82 @@ const CONTROLES = `(() => {
     const r = b.getBoundingClientRect();
     if (r.height && r.bottom > H + 1) pb.push('écran de fin : « ' + b.textContent.trim() + ' » hors écran (' + Math.round(r.bottom) + ' px sur ' + H + ')');
   }
+  // Fenêtre ouverte : elle a un nom, le focus est dedans, le reste est inerte
+  // (sinon VoiceOver, TalkBack et le clavier continuent sur l'écran recouvert).
+  if (typeof fenetreActive !== 'undefined' && fenetreActive) {
+    const f = fenetreActive;
+    const nom = f.getAttribute('aria-label') || (document.getElementById(f.getAttribute('aria-labelledby')) || {}).textContent;
+    if (!nom || !nom.trim()) pb.push('fenêtre #' + f.id + ' sans nom pour le lecteur d’écran');
+    if (!f.contains(document.activeElement)) pb.push('fenêtre #' + f.id + ' ouverte mais focus resté sur ' + (document.activeElement.id || document.activeElement.tagName));
+    if (!document.querySelector('.nav').inert) pb.push('fenêtre #' + f.id + ' : l’écran recouvert reste atteignable');
+  }
   return pb;
 })()`;
+
+// Parcours au clavier et au lecteur d'écran : ouvrir, passer d'une fenêtre à
+// l'autre, fermer. Le focus entre dans la fenêtre puis revient d'où il vient.
+export async function verifierFocus(moteur = webkit) {
+  const serveur = await demarrerServeur();
+  const navigateur = await moteur.launch();
+  const pb = [];
+  try {
+    const page = await (await navigateur.newContext({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' })).newPage();
+    page.on('pageerror', e => pb.push('erreur JavaScript : ' + e.message));
+    await page.addInitScript(() => { try { localStorage.setItem('serein-onboarding-vu', 'true'); } catch (e) {} });
+    await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
+    await page.waitForFunction(() => typeof CATALOG !== 'undefined' && CATALOG && typeof fenetreActive !== 'undefined');
+    const pause = () => page.waitForTimeout(150);
+    const lire = () => page.evaluate(() => ({ fenetre: fenetreActive && fenetreActive.id, focus: document.activeElement.id || document.activeElement.className || document.activeElement.tagName, dedans: !fenetreActive || fenetreActive.contains(document.activeElement), inertes: document.querySelectorAll('[inert]').length }));
+    const attendu = async (etape, fenetre, focus) => {
+      await pause();
+      const e = await lire();
+      if (e.fenetre !== fenetre || !e.dedans || (focus && !String(e.focus).includes(focus)) || (!fenetre && e.inertes > 2)) pb.push(etape + ' : ' + JSON.stringify(e) + (focus ? ', focus attendu : ' + focus : ''));
+    };
+    const js = code => page.evaluate(code);
+    // Minuteur : tuile → durées → lecteur → fermeture (Échap) → tuile.
+    const tuile = page.locator('#home .outil-tuile', { hasText: 'Minuteur' });
+    await tuile.click(); await attendu('minuteur, choix de la durée', 'timer-sheet-backdrop');
+    await page.keyboard.press('Escape'); await attendu('minuteur refermé par Échap', null, 'outil-tuile');
+    await tuile.click(); await pause();
+    await page.locator('.timer-duration-btn').first().click(); await attendu('minuteur lancé', 'player-screen');
+    await page.waitForTimeout(1600);
+    if (await page.getAttribute('#play-btn', 'aria-label') !== 'Mettre en pause') pb.push('lecteur : le bouton n’annonce pas « Mettre en pause »');
+    await js('activerEcranNoir()'); await attendu('écran noir', 'ecran-noir');
+    await page.keyboard.press('Escape'); await attendu('écran rallumé', 'player-screen');
+    await page.keyboard.press('Escape'); await attendu('lecteur refermé : retour à la tuile, deux fenêtres plus haut', null, 'outil-tuile');
+    // Tab ne sort jamais de la fenêtre.
+    await js('openBreathing()'); await pause();
+    for (let i = 0; i < 14; i++) await page.keyboard.press('Tab');
+    const ailleurs = await js(`document.activeElement !== document.body && !document.getElementById('breath-overlay').contains(document.activeElement)`);
+    if (ailleurs) pb.push('respiration : Tab atteint l’écran recouvert');
+    await js('startBreathing()'); await pause();
+    if (await page.textContent('#breath-annonces') !== 'Inspire') pb.push('respiration : la phase n’est pas annoncée');
+    await js('closeBreathing()'); await attendu('respiration refermée', null);
+    // Fiche parcours, article par-dessus, puis retours.
+    await js(`openParcoursOverlay('Anxiété')`); await attendu('fiche parcours', 'parcours-overlay');
+    await js(`openArticleFromParcours('anxiete-tcc')`); await attendu('article par-dessus la fiche', 'guide-article', 'article-title');
+    await js('goBack()'); await attendu('article refermé', 'parcours-overlay');
+    await js('goBack()'); await attendu('fiche refermée', null);
+    // Réglages du lecteur : toucher à côté les referme encore.
+    await js(`(() => { const f = findSessionById('s1'); launchPlayer('s1', f.session.title, f.group.name, '5 min', f.session.file, 'masculine', f.group.artwork); })()`); await attendu('séance', 'player-screen');
+    await page.locator('#toolbar-settings-btn').click(); await attendu('réglages du lecteur', 'options-sheet');
+    await page.mouse.click(196, 60); await attendu('toucher à côté des réglages', 'player-screen', 'toolbar-btn'.replace('toolbar-btn', 'toolbar-settings-btn'));
+    await js(`audio.dispatchEvent(new Event('ended'))`); await attendu('fin de séance', 'player-screen');
+    if (await js('document.activeElement.textContent') !== 'Séance terminée') pb.push('fin de séance : le focus n’est pas sur « Séance terminée »');
+    await js('closePlayer()'); await pause();
+    // Guide : la question est portée par le groupe de réponses.
+    await js(`openGuideMood('stress')`);
+    await page.locator('.chat-choice', { hasText: 'Dans le corps' }).waitFor({ timeout: 6000 });
+    const groupe = await js(`document.activeElement.id === 'current-choices' && document.activeElement.getAttribute('aria-label')`);
+    if (!/Où tu le ressens/.test(groupe || '')) pb.push('guide : la question n’est pas lue avec les réponses (' + groupe + ')');
+  } catch (e) {
+    pb.push('parcours interrompu : ' + e.message.split('\n')[0]);
+  } finally {
+    await navigateur.close();
+    serveur.close();
+  }
+  return pb.map(p => 'accessibilité · ' + p);
+}
 
 // `appareils` : liste d'identifiants pour ne refaire qu'une partie de la
 // planche pendant qu'on travaille (npm run captures -- --appareil=iphone-clair).
@@ -204,6 +278,7 @@ export async function lancerCaptures({ silencieux = false, appareils = null } = 
     await navigateur.close();
   }
   serveur.close();
+  problemes.push(...(await verifierFocus()));
   await ecrirePlanche(resultats, problemes, choisis);
   if (!silencieux) console.log(`${choisis.length * ECRANS.length} captures → captures/index.html`);
   return problemes;

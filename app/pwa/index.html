@@ -133,6 +133,9 @@
     .nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(13,27,21,0.96); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-top: 1px solid var(--color-border); display: flex; justify-content: space-around; align-items: center; padding: .75rem max(0px, calc((100% - 760px) / 2)) calc(.75rem + env(safe-area-inset-bottom, 0px)); z-index: 100; }
     [data-theme="light"] .nav { background: rgba(240,245,243,0.95); }
     .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: .25rem; font-size: .75rem; color: var(--color-muted); cursor: pointer; padding: .25rem .75rem; border-radius: var(--radius-sm); transition: color .2s, background .2s; }
+    .hors-ecran { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Focus posé par l'app sur un titre ou une fenêtre : lu, pas encadré. */
+    [tabindex="-1"]:focus { outline: none; }
     .nav-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
     .nav-btn.active { color: var(--color-primary); font-weight: 600; background: var(--color-primary-light); }
     .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1135,9 +1138,9 @@
 </div>
 
 <!-- VOICE OVERLAY -->
-<div class="voice-overlay-backdrop" id="voice-overlay" role="dialog" aria-modal="true">
+<div class="voice-overlay-backdrop" id="voice-overlay" role="dialog" aria-modal="true" aria-labelledby="voice-sheet-titre">
   <div class="voice-sheet">
-    <p class="voice-sheet-title">Choisir la voix</p>
+    <p class="voice-sheet-title" id="voice-sheet-titre">Choisir la voix</p>
     <div class="voice-sheet-options">
       <button class="voice-option selected" id="vopt-masculine" onclick="selectVoiceOption('masculine')">
         <span class="voice-option-icon" aria-hidden="true">C</span>
@@ -1151,16 +1154,16 @@
       </button>
     </div>
     <p class="voice-sheet-hint" id="voice-sheet-hint" style="font-size:.75rem;color:var(--color-muted);text-align:center;margin-bottom:1rem;">Ton choix sera retenu, modifiable à tout moment dans les Réglages.</p>
-    <button class="voice-sheet-launch" id="voice-sheet-launch" onclick="confirmVoiceAndLaunch()" aria-label="Lancer la séance">▶ Lancer la séance</button>
+    <button class="voice-sheet-launch" id="voice-sheet-launch" onclick="confirmVoiceAndLaunch()" aria-label="Lancer la séance">▶&#xFE0E; Lancer la séance</button>
     <button class="voice-sheet-cancel" onclick="closeVoiceOverlay()">Annuler</button>
   </div>
 </div>
 
 
 <!-- TIMER SHEET -->
-<div class="timer-sheet-backdrop" id="timer-sheet-backdrop">
+<div class="timer-sheet-backdrop" id="timer-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="timer-sheet-titre">
   <div class="timer-sheet">
-    <p class="timer-sheet-title">Choisir la durée</p>
+    <p class="timer-sheet-title" id="timer-sheet-titre">Choisir la durée</p>
     <div class="timer-durations">
       <button class="timer-duration-btn" onclick="startTimer(5)">5 min<span>Courte pratique</span></button>
       <button class="timer-duration-btn" onclick="startTimer(10)">10 min<span>Pratique standard</span></button>
@@ -1172,7 +1175,7 @@
 </div>
 
 <!-- PLAYER IMMERSIF PLEIN ÉCRAN -->
-<div class="player-screen" id="player-screen" role="dialog" aria-modal="true">
+<div class="player-screen" id="player-screen" role="dialog" aria-labelledby="player-title"><!-- sans aria-modal : VoiceOver ne pourrait plus atteindre les messages flottants (rappel, retour) ; l'arrière-plan est inerte -->
   <div class="player-bg" id="player-bg"></div>
   <div class="player-bg-overlay"></div>
   <!-- Écran noir (activerEcranNoir) : la lecture continue dessous. -->
@@ -1236,15 +1239,15 @@
 
       <!-- Contrôles -->
       <div class="player-controls">
-        <button class="btn-skip" id="btn-rewind" aria-label="-15s">
+        <button class="btn-skip" id="btn-rewind" aria-label="Reculer de 15 secondes">
           <svg viewBox="0 0 24 24" class="skip-icon"><path d="M2.5 12a9.5 9.5 0 1 0 9.5-9.5"/><polyline points="2.5 3 2.5 8 7.5 8"/></svg>
           <span class="skip-label">15</span>
         </button>
-        <button class="btn-play" id="play-btn" onclick="togglePlay()" aria-label="Lecture/Pause">
+        <button class="btn-play" id="play-btn" onclick="togglePlay()" aria-label="Lire">
           <svg id="icon-play" viewBox="0 0 24 24" width="30" height="30"><polygon points="6 3 20 12 6 21 6 3" fill="#0a1a15"/></svg>
           <svg id="icon-pause" viewBox="0 0 24 24" width="30" height="30" style="display:none"><rect x="6" y="4" width="4" height="16" fill="#0a1a15"/><rect x="14" y="4" width="4" height="16" fill="#0a1a15"/></svg>
         </button>
-        <button class="btn-skip" id="btn-forward" aria-label="+15s">
+        <button class="btn-skip" id="btn-forward" aria-label="Avancer de 15 secondes">
           <svg viewBox="0 0 24 24" class="skip-icon"><path d="M21.5 12a9.5 9.5 0 1 1-9.5-9.5"/><polyline points="21.5 3 21.5 8 16.5 8"/></svg>
           <span class="skip-label">15</span>
         </button>
@@ -1308,7 +1311,7 @@
     </div>
 
     <!-- Réglages sheet (volume principal + vitesse) -->
-    <div class="player-options-sheet" id="options-sheet">
+    <div class="player-options-sheet" id="options-sheet" role="dialog" aria-label="Réglages de lecture">
       <div class="sheet-handle" role="button" tabindex="0" aria-label="Fermer les réglages de lecture" onclick="toggleOptionsSheet()"></div>
       <p class="sheet-section-label" id="main-volume-label">Volume principal</p>
       <div class="ambiance-volume-wrap" id="main-volume-wrap" style="display:flex;margin-bottom:1.25rem;">
@@ -1379,7 +1382,7 @@
         <div class="timer-icon-wrap" aria-hidden="true"><svg class="icon-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/></svg></div>
         <div><h3 id="resume-title"></h3><p id="resume-meta"></p></div>
       </div>
-      <span class="timer-cta">▶ Reprendre</span>
+      <span class="timer-cta">▶&#xFE0E; Reprendre</span>
     </article>
   </section>
 
@@ -1423,7 +1426,7 @@
         <div class="timer-icon-wrap" aria-hidden="true" id="suggestion-emoji"></div>
         <div><h3 id="suggestion-title"></h3><p id="suggestion-meta"></p></div>
       </div>
-      <span class="timer-cta">▶ Lancer</span>
+      <span class="timer-cta">▶&#xFE0E; Lancer</span>
     </article>
   </section>
 
@@ -1490,19 +1493,20 @@
           <circle class="bpr-track" cx="110" cy="110" r="100"></circle>
           <circle class="bpr-fill" id="breathProgressRing" cx="110" cy="110" r="100"></circle>
         </svg>
-        <div class="breath-circle" id="breathCircle" onclick="toggleBreathing()" role="button" tabindex="0" aria-label="Appuyer pour démarrer ou arrêter la respiration guidée">
+        <div class="breath-circle" id="breathCircle" onclick="toggleBreathing()" role="button" tabindex="0" aria-label="Démarrer la respiration guidée">
           <span class="breath-phase-text" id="breathPhaseText"></span>
           <span class="breath-countdown" id="breathCountdown"></span>
         </div>
       </div>
-      <div class="breath-info" id="breathInfo" aria-live="polite"></div>
+      <div class="breath-info" id="breathInfo"></div>
+      <div class="hors-ecran" id="breath-annonces" aria-live="polite"></div>
     </div>
-    <button class="btn btn-primary breath-start-btn" id="breathBtn" onclick="toggleBreathing()" aria-label="Démarrer la respiration guidée">▶ Commencer</button>
+    <button class="btn btn-primary breath-start-btn" id="breathBtn" onclick="toggleBreathing()" aria-label="Démarrer la respiration guidée">▶&#xFE0E; Commencer</button>
   </div>
 </div>
 
 <!-- Overlay détail d'un parcours : hero + fiche(s) de psychoéducation + séances -->
-<div class="parcours-overlay" id="parcours-overlay" role="dialog" aria-modal="true" aria-label="Détail du parcours">
+<div class="parcours-overlay" id="parcours-overlay" role="dialog" aria-modal="true" aria-labelledby="parcours-title">
   <div class="parcours-hero">
     <button class="back" onclick="closeParcoursOverlay();releaseOverlay('parcours')" aria-label="Retour à Explorer">‹ Parcours</button>
     <img id="parcours-hero-img" src="" alt="">
@@ -1512,7 +1516,7 @@
 </div>
 
 <!-- Overlay détail d'un programme jour par jour : hero + progression + liste des jours -->
-<div class="parcours-overlay" id="program-overlay" role="dialog" aria-modal="true" aria-label="Détail du programme">
+<div class="parcours-overlay" id="program-overlay" role="dialog" aria-modal="true" aria-labelledby="program-title">
   <div class="parcours-hero">
     <button class="back" onclick="closeProgramOverlay();releaseOverlay('program')" aria-label="Retour à Explorer">‹ Programmes</button>
     <img id="program-hero-img" src="" alt="">
@@ -1931,8 +1935,8 @@
 </section>
 
 <!-- NAV -->
-<nav class="nav">
-  <button class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+<nav class="nav" aria-label="Navigation principale">
+  <button class="nav-btn active" aria-current="page" id="nav-home" onclick="showScreen('home')">
     <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-4h4v4h4a1 1 0 001-1v-9"/></svg>Accueil
   </button>
   <button class="nav-btn" id="nav-explore" onclick="showScreen('explore')">
@@ -1948,9 +1952,9 @@
 
 
 <!-- AMBIANCE SETTINGS SHEET -->
-<div class="timer-sheet-backdrop" id="ambiance-settings-backdrop">
+<div class="timer-sheet-backdrop" id="ambiance-settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="ambiance-settings-titre">
   <div class="timer-sheet">
-    <p class="timer-sheet-title">Son d'ambiance par défaut</p>
+    <p class="timer-sheet-title" id="ambiance-settings-titre">Son d'ambiance par défaut</p>
     <div class="ambiance-settings-grid" id="ambiance-settings-grid">
       <button class="ambiance-settings-btn active" data-value="" onclick="selectAmbianceDefault(this)" aria-label="Aucune ambiance"><svg class="icone" aria-hidden="true"><use href="#i-son-coupe"/></svg><span>Aucun</span></button>
       <button class="ambiance-settings-btn" data-value="pluie.mp3" onclick="selectAmbianceDefault(this)" aria-label="Pluie"><svg class="icone" aria-hidden="true"><use href="#i-pluie"/></svg><span>Pluie</span></button>
@@ -1964,9 +1968,9 @@
 </div>
 
 <!-- REPORT SHEET -->
-<div class="report-sheet-backdrop" id="report-sheet-backdrop">
+<div class="report-sheet-backdrop" id="report-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-sheet-titre">
   <div class="report-sheet">
-    <div class="report-sheet-title">Signaler un problème</div>
+    <div class="report-sheet-title" id="report-sheet-titre">Signaler un problème</div>
     <div class="report-sheet-sub" id="report-sheet-sub">Signaler un problème avec cette séance</div>
     <div class="report-options">
       <button class="report-option-btn" onclick="sendReport('track')">Signaler toute la piste</button>
@@ -1975,6 +1979,9 @@
     </div>
   </div>
 </div>
+
+<!-- Annonces au lecteur d'écran (annoncer() dans app.js) -->
+<div class="hors-ecran" id="annonces" aria-live="polite"></div>
 
 <script src="app.js"></script>
 <script>

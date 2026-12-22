@@ -197,16 +197,18 @@ test('accessibilité : un symbole posé par app.js (▶ ⬇ ✓ ✕ ↩) a toujo
     const m = ligne.match(/textContent = ['"`]\s*[▶⬇✓✕↩]/);
     if (!m) return;
     const autour = lignes.slice(Math.max(0, i - 3), i + 4).join('\n');
-    assert.match(autour, /aria-label/, `app.js:${i + 1} : « ${ligne.trim()} » sans aria-label à côté`);
+    assert.match(autour, /aria-label|libelleRespiration\(/, `app.js:${i + 1} : « ${ligne.trim()} » sans aria-label à côté`);
   });
 });
 
 // iOS dessine ↩ en emoji bleu (vu sur simulateur, bouton « Rejouer ») : le
 // sélecteur de variante texte U+FE0E le force en simple signe typographique,
 // le seul toléré par la charte (une seule famille d'icônes, pas d'emoji).
-test('↩ toujours suivi du sélecteur texte (sinon emoji bleu sur iOS)', () => {
+// ⏹ est interdit : Android le dessine en emoji orange même avec le sélecteur
+// (vu sur émulateur, bouton « Arrêter » de la respiration).
+test('↩ et ▶ toujours suivis du sélecteur texte, ⏹ jamais (sinon emoji de couleur)', () => {
   for (const [nom, src] of [['index.html', indexHtml], ['app.js', appJs]]) {
-    const fautifs = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /↩(?!︎|\\uFE0E|&#xFE0E;)/i.test(l));
+    const fautifs = src.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /⏹|[↩▶](?!︎|\\uFE0E|&#xFE0E;)/i.test(l.replace(/(^|\s)\/\/ .*$/, '').replace(/<!--.*?-->/g, '')));
     assert.deepStrictEqual(fautifs.map(([n, l]) => `${nom}:${n} ${l.trim().slice(0, 60)}`), []);
   }
 });
