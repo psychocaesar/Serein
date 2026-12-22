@@ -169,6 +169,8 @@ export async function preparerMensuel(env, d) {
   return { clientSecret: secret };
 }
 
+const CORPS_MAX = 2048;
+
 function reponseJson(corps, statut, cors) {
   return new Response(JSON.stringify(corps), {
     status: statut,
@@ -203,20 +205,29 @@ export default {
     if (!cors) return reponseJson({ erreur: 'Origine non autorisée.' }, 403, null);
 
     // La vraie protection contre le « card testing » : limiter les tentatives
-    // par IP (liaison optionnelle, déclarée dans wrangler.toml).
-    if (env.LIMITEUR) {
-      const ip = requete.headers.get('CF-Connecting-IP') || 'inconnue';
-      const { success } = await env.LIMITEUR.limit({ key: ip });
-      if (!success) return reponseJson({ erreur: 'Trop de tentatives. Réessaie dans une minute.' }, 429, cors);
+    // par IP. Liaison obligatoire (wrangler.toml) : sans elle, rien n'atteint
+    // Stripe, plutôt que de laisser le point d'accès ouvert sans le voir.
+    if (!env.LIMITEUR) {
+      console.error('[dons] liaison LIMITEUR absente — voir [[ratelimits]] dans wrangler.toml');
+      return reponseJson({ erreur: MESSAGE_GENERIQUE }, 503, cors);
     }
+    const ip = requete.headers.get('CF-Connecting-IP') || 'inconnue';
+    const { success } = await env.LIMITEUR.limit({ key: ip });
+    if (!success) return reponseJson({ erreur: 'Trop de tentatives. Réessaie dans une minute.' }, 429, cors);
 
     if (!env.STRIPE_SECRET_KEY) {
       console.error('[dons] STRIPE_SECRET_KEY absente — déposer avec `npx wrangler secret put STRIPE_SECRET_KEY`');
       return reponseJson({ erreur: MESSAGE_GENERIQUE }, 500, cors);
     }
 
+    // Une demande fait ~150 octets : au-delà, elle n'est même pas analysée.
+    if (Number(requete.headers.get('Content-Length')) > CORPS_MAX) return reponseJson({ erreur: 'Requête invalide.' }, 413, cors);
     let body;
-    try { body = await requete.json(); } catch { return reponseJson({ erreur: 'Requête invalide.' }, 400, cors); }
+    try {
+      const texte = await requete.text();
+      if (texte.length > CORPS_MAX) return reponseJson({ erreur: 'Requête invalide.' }, 413, cors);
+      body = JSON.parse(texte);
+    } catch { return reponseJson({ erreur: 'Requête invalide.' }, 400, cors); }
     const { erreur, donnees } = validerDemande(body);
     if (erreur) return reponseJson({ erreur }, 400, cors);
 

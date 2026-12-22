@@ -40,6 +40,14 @@ public class PlaybackStatePlugin extends Plugin {
         call.resolve();
     }
 
+    /** app.js vient d'écrire un nouvel état pour le widget (publierEtatWidget). */
+    @PluginMethod
+    public void rafraichirWidget(PluginCall call) {
+        Context context = getContext();
+        if (context != null) SereinWidget.rafraichir(context);
+        call.resolve();
+    }
+
     /**
      * Appelé par MainActivity à chaque passage premier plan / arrière-plan.
      * Aucun état de service n'est mémorisé ici : start/stop sont idempotents,

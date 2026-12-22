@@ -53,7 +53,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => k !== STATIC_CACHE && k !== AUDIO_CACHE)
+          .filter(k => k.startsWith('serein-') && k !== STATIC_CACHE && k !== AUDIO_CACHE)
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -62,20 +62,24 @@ self.addEventListener('activate', event => {
 
 // Sert un audio depuis le cache, avec support des requêtes Range :
 // Safari/iOS exige des réponses 206 pour pouvoir chercher dans le fichier.
-async function audioResponse(request) {
+async function audioResponse(request, event) {
   const cache = await caches.open(AUDIO_CACHE);
   let response = await cache.match(request.url);
   if (!response) {
     response = await fetch(request);
     if (response && response.ok && response.status === 200) {
-      await cache.put(request.url, response.clone());
+      // La lecture n'attend pas l'écriture, et n'en dépend pas : attendue ici,
+      // elle retardait le son jusqu'au dernier octet, et un stockage plein
+      // faisait échouer la séance entière.
+      event.waitUntil(cache.put(request.url, response.clone()).catch(() => {}));
     }
     return response;
   }
   const range = request.headers.get('range');
   if (!range) return response;
-  const m = /bytes=(\d+)-(\d+)?/.exec(range);
-  if (!m) return response;
+  // « bytes=0-499 », « bytes=500- » ou « bytes=-500 » (les 500 derniers octets)
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (!m || (!m[1] && !m[2])) return response;
   // blob() + slice() plutôt qu'arrayBuffer() + slice() : Blob#slice() ne copie
   // pas les octets, il crée juste une vue paresseuse sur le blob existant.
   // Avec arrayBuffer(), chaque seek recopiait le fichier ENTIER en mémoire
@@ -83,9 +87,9 @@ async function audioResponse(request) {
   // quelques Ko — ici seule la portion demandée est effectivement lue.
   const blob = await response.blob();
   const total = blob.size;
-  const start = Number(m[1]);
-  const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
-  if (start >= total) {
+  const start = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));
+  const end = m[1] && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+  if (start >= total || end < start) {
     return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
   }
   // Le média est désormais chargé avec crossOrigin="anonymous" (Web Audio, pour
@@ -112,7 +116,7 @@ self.addEventListener('fetch', event => {
 
   // Audio : cache-first dans AUDIO_CACHE (rempli aussi par les téléchargements explicites).
   if (isAudioRequest(url)) {
-    event.respondWith(audioResponse(event.request));
+    event.respondWith(audioResponse(event.request, event));
     return;
   }
 

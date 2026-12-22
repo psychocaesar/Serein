@@ -727,7 +727,16 @@ function openVoiceOverlay(id, title, parcours, duration, filenameMasc, filenameF
   document.querySelectorAll('.voice-option').forEach(o => o.classList.remove('selected'));
   document.getElementById('vopt-masculine').classList.add('selected');
   document.getElementById('voice-overlay').classList.add('open');
-  registerOverlay('voice', () => document.getElementById('voice-overlay').classList.remove('open'));
+  registerOverlay('voice', annulerChoixVoix);
+}
+
+// Choix de voix abandonné (bouton, fond ou retour) : la séance ne part pas,
+// le jour de programme qui l'avait demandée non plus.
+function annulerChoixVoix() {
+  document.getElementById('voice-overlay').classList.remove('open');
+  if (voiceOverlayMode !== 'launch') return; // réglage ouvert depuis le lecteur : lecture en cours intacte
+  programDayInProgress = null;
+  pendingSession = null;
 }
 
 // Depuis les Réglages : même sheet, mais on enregistre sans lancer de séance.
@@ -752,7 +761,7 @@ function selectVoiceOption(voice) {
 }
 
 function closeVoiceOverlay() {
-  document.getElementById('voice-overlay').classList.remove('open');
+  annulerChoixVoix();
   releaseOverlay('voice');
 }
 
@@ -1017,13 +1026,19 @@ async function resolveAudioSrc(voice, filename) {
   return url;
 }
 
-function launchPlayer(id, title, parcours, duration, filename, voice, artwork, resumeAt) {
+function launchPlayer(id, title, parcours, duration, filename, voice, artwork, resumeAt, jourDeProgramme) {
+  // Le jour de programme suit la lecture qui l'a lancé : repris depuis la
+  // carte « Reprendre » (jourDeProgramme), sinon oublié dès qu'une autre
+  // séance que la sienne démarre.
+  if (jourDeProgramme !== undefined) programDayInProgress = jourDeProgramme;
+  else if (programDayInProgress && programDayInProgress.sessionId !== id) programDayInProgress = null;
   currentSession = { id, title, parcours, duration, filename, voice, artwork };
   finEnAttenteNotee = false;
   currentOfflineFilename = filename;
   pendingResumeTime = (typeof resumeAt === 'number' && resumeAt > 0) ? resumeAt : null;
   resetSleepTimer(); // nouvelle séance : repart sur « Illimité »
   appliquerFinNocturne(false);
+  appliquerAmbianceParDefaut();
   // Sort du mode minuteur libre : sans ça, timerTotalSeconds gardait la durée
   // du dernier minuteur pour toute la session, et « Rejouer » sur une séance
   // guidée relançait un minuteur silencieux au lieu de la séance.
@@ -1313,6 +1328,7 @@ function saveResumePoint() {
       session: currentSession,
       time: Math.floor(audio.currentTime),
       total: Math.floor(audio.duration),
+      programDay: programDayInProgress, // « Reprendre » valide encore le jour
       ts: now
     }));
   } catch(e) {}
@@ -1393,7 +1409,7 @@ function renderResumeCard() {
   card.setAttribute('aria-label', 'Reprendre ' + r.session.title + ' à ' + fmt(r.time));
   card.onclick = () => {
     const s = r.session;
-    launchPlayer(s.id, s.title, s.parcours, s.duration, s.filename, s.voice, s.artwork, r.time);
+    launchPlayer(s.id, s.title, s.parcours, s.duration, s.filename, s.voice, s.artwork, r.time, r.programDay || null);
   };
   block.style.display = '';
   // Une seule carte contextuelle à la fois : Reprendre prime sur la suggestion
@@ -1469,6 +1485,15 @@ audio.addEventListener('error', () => {
   updatePlayIcon(false);
 });
 
+// Notification de lecture Android : suivre les événements des trois lecteurs
+// (voix, ambiance, MP3 du minuteur) plutôt que les gestes. Le MP3 du minuteur
+// se termine ~6 s après 0:00, et l'ambiance s'arrête juste après la voix :
+// l'état restait à « en lecture » et la notification pouvait rester affichée.
+[audio, ambianceAudio, document.getElementById('timer-engine')].forEach(lecteur => {
+  if (!lecteur || !lecteur.addEventListener) return;
+  ['play', 'pause', 'ended'].forEach(evt => lecteur.addEventListener(evt, () => notifyNativePlayback()));
+});
+
 const track = document.getElementById('progress-track');
 function seekFromEvent(e) {
   const rect = track.getBoundingClientRect();
@@ -1537,36 +1562,63 @@ function currentAudioFolder() {
   return voiceFolder(currentSession && currentSession.voice);
 }
 
+// Télécharge ou retire un fichier du cache, d'après son état RÉEL (pas celui
+// du bouton). Un seul passage à la fois par fichier : deux touchers rapides
+// lançaient deux opérations contraires.
+// Renvoie 'telecharge', 'retire', 'occupe', 'bloque' (Wi-Fi seul) ou 'echec'.
+const cacheEnCours = new Set();
+
+async function basculerCacheAudio(url) {
+  if (cacheEnCours.has(url)) return 'occupe';
+  cacheEnCours.add(url);
+  try {
+    const cache = await caches.open(AUDIO_CACHE);
+    if (await cache.match(url)) {
+      await cache.delete(url);
+      return 'retire';
+    }
+    if (await blockedByWifiOnly()) return 'bloque';
+    await cache.add(url);
+    return 'telecharge';
+  } catch(e) {
+    console.warn('[Serein cache]', e);
+    alert("Le téléchargement n'a pas abouti. Vérifie ta connexion et l'espace libre sur ton téléphone.");
+    return 'echec';
+  } finally {
+    cacheEnCours.delete(url);
+  }
+}
+
+function urlHorsLigneLecteur() {
+  return AUDIO_BASE_URL + currentAudioFolder() + '/' + encodeURIComponent(currentOfflineFilename);
+}
+
 async function toolbarOffline() {
   // Minuteur libre (y compris « Rester encore ») : rien à télécharger, et
   // currentOfflineFilename désignerait la séance précédente.
   if (timerTotalSeconds > 0 || !currentOfflineFilename) return;
-  const btn = document.getElementById('toolbar-offline-btn');
   if (!('caches' in window)) { alert('Cache non disponible sur ce navigateur.'); return; }
-  try {
-    const cache = await caches.open(AUDIO_CACHE);
-    const url = AUDIO_BASE_URL + currentAudioFolder() + '/' + encodeURIComponent(currentOfflineFilename);
-    const existing = await cache.match(url);
-    if (!existing && await blockedByWifiOnly()) return;
-    if (existing) {
-      await cache.delete(url);
-      btn.classList.remove('active');
-    } else {
-      await cache.add(url);
-      btn.classList.add('active');
-    }
-    updateOfflineCount();
-  } catch(e) { console.warn('[Serein cache]', e); }
+  const operation = basculerCacheAudio(urlHorsLigneLecteur());
+  updateOfflineBtnState();
+  await operation;
+  await updateOfflineBtnState(); // relit le cache : la séance a pu changer entre-temps
+  updateOfflineCount();
 }
 
 async function updateOfflineBtnState() {
   if (!currentOfflineFilename || !('caches' in window)) return;
   try {
     const cache = await caches.open(AUDIO_CACHE);
-    const url = AUDIO_BASE_URL + currentAudioFolder() + '/' + encodeURIComponent(currentOfflineFilename);
-    const existing = await cache.match(url);
+    const url = urlHorsLigneLecteur();
+    const existing = !!(await cache.match(url));
+    if (url !== urlHorsLigneLecteur()) return;
+    const occupe = cacheEnCours.has(url);
     const btn = document.getElementById('toolbar-offline-btn');
-    btn.classList.toggle('active', !!existing);
+    btn.classList.toggle('active', existing);
+    btn.classList.toggle('loading', occupe);
+    btn.setAttribute('aria-label', occupe ? 'Téléchargement en cours'
+      : existing ? 'Séance téléchargée, toucher pour la retirer'
+      : 'Télécharger pour écoute hors ligne');
   } catch(e) { console.warn('[Serein cache]', e); }
 }
 
@@ -1603,7 +1655,20 @@ function setAmbianceVolume(v) {
   else ambianceAudio.volume = vol;                 // repli si Web Audio indisponible
 }
 
-function setAmbiance(file) {
+// Ambiance choisie dans le lecteur : elle prime sur celle des Réglages
+// jusqu'au prochain démarrage de l'app (ou un nouveau choix dans les Réglages).
+let ambianceChoisie = false;
+
+// « Son d'ambiance par défaut » était mémorisé et affiché, mais jamais joué.
+function appliquerAmbianceParDefaut() {
+  if (ambianceChoisie) return;
+  const defaut = localStorage.getItem('serein-ambiance-default') || '';
+  if (!(defaut in AMBIANCE_LABELS) || defaut === (currentAmbiance || '')) return;
+  setAmbiance(defaut || null, true);
+}
+
+function setAmbiance(file, parDefaut = false) {
+  ambianceChoisie = !parDefaut;
   document.querySelectorAll('.ambiance-btn').forEach(b => b.classList.remove('active'));
   if (!file) {
     ambianceAudio.pause(); ambianceAudio.src = '';
@@ -1640,10 +1705,14 @@ document.getElementById('ambiance-volume-slider').addEventListener('input', e =>
 // continue). Non persisté : réinitialisé à chaque nouvelle séance.
 let sleepTimerId = null;
 let sleepFadeId = null;
+let rendreVolumes = null; // volumes d'avant le fondu en cours
 
 function clearSleepTimer() {
   if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
   if (sleepFadeId) { clearInterval(sleepFadeId); sleepFadeId = null; }
+  // Fondu terminé ou interrompu (lecteur fermé au milieu) : sans ça, la
+  // séance suivante démarrait presque muette.
+  if (rendreVolumes) { rendreVolumes(); rendreVolumes = null; }
 }
 
 // Remet l'UI sur « Illimité » et annule tout timer en cours (appelé à
@@ -1671,6 +1740,10 @@ function sleepFadeOutAndStop() {
   const STEP = 500, STEPS = 40; // ~20 s
   const startGain = ambianceGain ? ambianceGain.gain.value : ambianceAudio.volume;
   const startVol = audio.volume;
+  rendreVolumes = () => {
+    if (ambianceGain) ambianceGain.gain.value = startGain; else ambianceAudio.volume = startGain;
+    audio.volume = startVol;
+  };
   let i = 0;
   sleepFadeId = setInterval(() => {
     i++;
@@ -1684,10 +1757,7 @@ function sleepFadeOutAndStop() {
       updatePlayIcon(false);
       setMediaPlaybackState('paused');
       notifyNativePlayback();
-      // Restaure les volumes pour une reprise éventuelle, puis remet l'UI à zéro.
-      if (ambianceGain) ambianceGain.gain.value = startGain; else ambianceAudio.volume = startGain;
-      audio.volume = startVol;
-      resetSleepTimer();
+      resetSleepTimer(); // rend aussi les volumes, pour une reprise éventuelle
     }
   }, STEP);
 }
@@ -1749,27 +1819,13 @@ function marquerHorsLigne(btn, enCache) {
 
 async function toggleOfflineCache(btn) {
   if (!('caches' in window)) { alert('Cache non disponible sur ce navigateur.'); return; }
-  if (!btn.classList.contains('cached') && await blockedByWifiOnly()) return;
+  const url = offlineUrlFor(btn); // figée au départ : la voix peut changer pendant l'opération
+  if (cacheEnCours.has(url)) return;
   btn.classList.add('loading');
-  try {
-    const cache = await caches.open(AUDIO_CACHE);
-    const url = offlineUrlFor(btn);
-    const existing = await cache.match(url);
-    if (existing) {
-      await cache.delete(url);
-      btn.classList.remove('loading');
-      marquerHorsLigne(btn, false);
-    } else {
-      await cache.add(url);
-      btn.classList.remove('loading');
-      marquerHorsLigne(btn, true);
-    }
-    updateOfflineCount();
-  } catch(e) {
-    btn.classList.remove('loading');
-    console.warn('[Serein cache]', e);
-    alert("Le téléchargement n'a pas abouti. Vérifie l'espace libre sur ton téléphone.");
-  }
+  await basculerCacheAudio(url);
+  btn.classList.remove('loading');
+  await restoreOfflineButtons();
+  updateOfflineCount();
 }
 
 async function updateOfflineCount() {
@@ -2294,6 +2350,7 @@ function selectAmbianceDefault(btn) {
   btn.classList.add('active');
   const val = btn.dataset.value;
   localStorage.setItem('serein-ambiance-default', val);
+  ambianceChoisie = false;
   const label = document.getElementById('ambiance-default-label');
   if (label) label.textContent = (AMBIANCE_LABELS[val] || 'Aucun') + ' ›';
   haptic('light');
@@ -2358,13 +2415,22 @@ function openReminderTimePicker() {
   setTimeout(() => { input.style.pointerEvents = 'none'; }, 500);
 }
 
-function onReminderTimeChange(val) {
+// L'heure affichée est toujours celle du rappel réellement programmé : elle
+// n'est enregistrée qu'une fois le nouveau rappel accepté par le téléphone.
+async function onReminderTimeChange(val) {
   if (!val) return;
-  localStorage.setItem('serein-reminder-time', val);
-  const btn = document.getElementById('reminder-time-btn');
-  if (btn) btn.textContent = val + ' ›';
   const [h, m] = val.split(':').map(Number);
-  scheduleReminder(h, m);
+  if (await scheduleReminder(h, m)) localStorage.setItem('serein-reminder-time', val);
+  else alert("L'heure du rappel n'a pas pu être changée. Vérifie que les notifications de Serein sont autorisées.");
+  loadReminderPrefs();
+}
+
+// Après une restauration : le téléphone suit le réglage restauré, ou le
+// réglage repasse sur « désactivé » si le rappel ne peut pas être programmé.
+async function synchroniserRappel() {
+  if (localStorage.getItem('serein-reminder-enabled') !== 'true') { await cancelReminder(); return; }
+  const [h, m] = (localStorage.getItem('serein-reminder-time') || '21:00').split(':').map(Number);
+  if (!(await scheduleReminder(h, m))) localStorage.setItem('serein-reminder-enabled', 'false');
 }
 
 async function onReminderToggle(enabled) {
@@ -2395,9 +2461,8 @@ async function scheduleReminder(hour, minute) {
     const perm = await LC.requestPermissions();
     if (perm.display !== 'granted') return false;
 
-    // Annuler l'éventuel rappel existant
-    await LC.cancel({ notifications: [{ id: 1001 }] }).catch(() => {});
-
+    // Pas d'annulation préalable : le même identifiant remplace l'ancien
+    // rappel. L'annuler d'abord le perdait si le nouveau échouait.
     const msg = REMINDER_MESSAGES[Math.floor(Math.random() * REMINDER_MESSAGES.length)];
     await LC.schedule({
       notifications: [{
@@ -3288,8 +3353,8 @@ function launchProgramDay() {
   if (!p || state.doneCount >= p.days.length || !isProgramDayAvailable(state)) return;
   const found = findSessionById(p.days[state.doneCount].sessionId);
   if (!found) return;
-  programDayInProgress = { programId: state.programId, day: state.doneCount };
   const { session, group } = found;
+  programDayInProgress = { programId: state.programId, day: state.doneCount, sessionId: session.id };
   openVoiceOverlay(session.id, session.title, group.name, session.duration + ' min', session.file, session.fileFem || false, group.artwork);
 }
 
@@ -3300,6 +3365,8 @@ function completeProgramDay(jour = programDayInProgress, date = programToday()) 
   if (!state || !jour || jour.programId !== state.programId || jour.day !== state.doneCount) return;
   const p = findProgram(state.programId);
   if (!p || state.doneCount >= p.days.length) return;
+  // La séance terminée doit être celle du jour (les notes d'avant la 1.6 n'ont pas d'identifiant).
+  if (jour.sessionId && p.days[state.doneCount].sessionId !== jour.sessionId) return;
   state.doneCount++;
   state.lastDate = date;
   setProgramState(state);
@@ -3770,7 +3837,10 @@ function showGuideResult(entry) {
     entry.alts.forEach(alt => wrap.appendChild(makeCard(alt, false)));
   }
 
-  const fiche = ARTICLES[GUIDE_FICHES[guideMood]];
+  // Retenue ici : guideMood est effacé quand on ferme le lecteur, et le lien
+  // n'ouvrait alors plus rien après avoir écouté la séance recommandée.
+  const slugFiche = GUIDE_FICHES[guideMood];
+  const fiche = ARTICLES[slugFiche];
   if (fiche) {
     const labelFiche = document.createElement('p');
     labelFiche.className = 'guide-result-label';
@@ -3781,7 +3851,7 @@ function showGuideResult(entry) {
     lien.className = 'guide-fiche';
     lien.textContent = '📖 ' + fiche.title;
     lien.setAttribute('aria-label', 'Lire la fiche : ' + fiche.title);
-    lien.addEventListener('click', () => openArticle(GUIDE_FICHES[guideMood]));
+    lien.addEventListener('click', () => openArticle(slugFiche));
     wrap.appendChild(lien);
   }
 
@@ -4340,6 +4410,7 @@ function updateMoodChips() {
 async function initGuide() {
   if (guideInitialized) return;
   guideInitialized = true;
+  conversationGuide++;
 
   const win = document.getElementById('chat-window');
   const res = document.getElementById('guide-result');
@@ -4374,7 +4445,10 @@ async function initGuide() {
       clearChoices();
       if (v === 'resume') {
         addUserBubble('Oui, continue');
-        askDuration();
+        // Interrompue avant d'avoir précisé (corps ou tête, à chaud…) : la
+        // question est reposée, sinon la recommandation perdait cette nuance.
+        if (CONTEXT_QUESTIONS[guideMood] && !guideContext) demanderContexte(guideMood);
+        else askDuration();
       } else {
         addUserBubble('Recommencer');
         guideMood = null; guideDuration = null; guideContext = null;
@@ -4498,14 +4572,15 @@ async function onMoodChoice(value) {
   // Q2 contextuelle uniquement pour stress/anxiete/colere/sommeil — les autres moods
   // n'ont pas de sous-question car leur recommandation est uniforme quelle que
   // soit la nuance (ex: fatigue, brouillard, concentration, tristesse).
-  if (CONTEXT_QUESTIONS[value]) {
-    await delay(500);
-    addBotBubble(CONTEXT_QUESTIONS[value].question);
-    await delay(400);
-    addChoices(choixDeContexte(value), onContextChoice);
-  } else {
-    askDuration();
-  }
+  if (CONTEXT_QUESTIONS[value]) demanderContexte(value);
+  else askDuration();
+}
+
+async function demanderContexte(mood) {
+  await delay(500);
+  addBotBubble(CONTEXT_QUESTIONS[mood].question);
+  await delay(400);
+  addChoices(choixDeContexte(mood), onContextChoice);
 }
 
 
@@ -4548,7 +4623,14 @@ async function onDurationChoice(value) {
 
 
 
-function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+// Chaque conversation du guide a son numéro. Une attente commencée dans une
+// conversation remplacée entre-temps (« Recommencer », autre humeur choisie
+// sur l'accueil) n'aboutit jamais : sa suite n'écrit donc rien dans la nouvelle.
+let conversationGuide = 0;
+function delay(ms) {
+  const conversation = conversationGuide;
+  return new Promise(r => setTimeout(() => { if (conversation === conversationGuide) r(); }, ms));
+}
 
 function addBotBubble(text) {
   const win = document.getElementById('chat-window');
@@ -4881,6 +4963,7 @@ function startTimer(minutes) {
   timerElapsedBeforePause = 0;
 
   const timerEngine = document.getElementById('timer-engine');
+  appliquerAmbianceParDefaut();
   timerEngine.src = AUDIO_BASE_URL + 'timer-' + minutes + 'min.mp3';
   timerEngine.load();
   // Le MP3 démarre avec la cloche intégrée — pas de bell.play() séparé.
@@ -5153,6 +5236,21 @@ function nouvelleCleIdempotence() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Réponse perdue en route (réseau coupé) : Stripe a peut-être déjà préparé le
+// paiement. Réessayer le même don reprend alors la même clé, et Stripe rend le
+// même paiement au lieu d'en créer un second. Oubliée dès que l'issue est
+// connue ou qu'un élément du don change ; jamais écrite sur l'appareil.
+const DON_TENTATIVE_MS = 15 * 60 * 1000;
+let donTentative = null;
+
+function cleDeTentative(type, montant, email) {
+  const don = [type, montant, email.toLowerCase()].join('|');
+  if (!donTentative || donTentative.don !== don || Date.now() - donTentative.ts > DON_TENTATIVE_MS) {
+    donTentative = { don, cle: nouvelleCleIdempotence(), ts: Date.now() };
+  }
+  return donTentative.cle;
+}
+
 function montantDonValide() {
   return donMontant !== null && donMontant >= DON_MONTANT_MIN && donMontant <= DON_MONTANT_MAX;
 }
@@ -5242,7 +5340,7 @@ async function validerDon() {
   const type = donType;
   // Pas de reçu fiscal : l'association n'est pas reconnue d'intérêt général,
   // en émettre serait illégal. D'où aucune donnée au-delà de l'e-mail.
-  const demande = { montant: donMontant, email, cleIdempotence: nouvelleCleIdempotence() };
+  const demande = { montant: donMontant, email, cleIdempotence: cleDeTentative(type, donMontant, email) };
 
   const btn = document.getElementById('don-valider');
   btn.disabled = true;
@@ -5256,6 +5354,8 @@ async function validerDon() {
     const corps = await rep.json().catch(() => ({}));
     // Seuls les messages du serveur de dons (en français, pensés pour
     // l'utilisateur) sont affichés tels quels.
+    // Refus explicite : Stripe rejouerait ce même refus pour la même clé.
+    if (!rep.ok) donTentative = null;
     if (!rep.ok) { erreur.textContent = corps.erreur || 'Le don n’a pas pu être préparé. Réessaie dans un instant.'; return; }
 
     const Stripe = stripePlugin();
@@ -5295,6 +5395,9 @@ async function validerDon() {
 }
 
 function traiterResultatDon(resultat, type, demande) {
+  // Don abouti ou refusé : le prochain est un nouveau don. Feuille refermée :
+  // le même paiement en attente resservira.
+  if (resultat !== 'paymentSheetCanceled') donTentative = null;
   if (resultat === 'paymentSheetCompleted') {
     haptic('success');
     markDonInvitationSeen();
@@ -5371,6 +5474,8 @@ function hideMainVolumeSliderOnIos() {
 }
 
 function openPrivacyPolicy() {
+  // Sans réseau, la copie embarquée (elle a son lien « Retour à Serein »).
+  if (navigator.onLine === false) { location.href = 'privacy.html'; return; }
   const url = 'https://sereinapp.fr/privacy.html';
   const isNative = typeof Capacitor !== 'undefined' && Capacitor.isNativePlatform && Capacitor.isNativePlatform();
   window.open(url, isNative ? '_system' : '_blank', 'noopener,noreferrer');
@@ -5435,7 +5540,11 @@ function publierEtatWidget() {
     if (!CATALOG) return;
     const plugin = window.Capacitor?.Plugins?.Preferences;
     if (!plugin) return;
-    plugin.set({ key: WIDGET_KEY, value: JSON.stringify(etatWidget()) }).catch(() => {});
+    // Le widget est redessiné une fois l'état écrit : un jour de programme
+    // terminé écran verrouillé restait sinon affiché comme « à faire ».
+    plugin.set({ key: WIDGET_KEY, value: JSON.stringify(etatWidget()) })
+      .then(() => window.Capacitor?.Plugins?.PlaybackState?.rafraichirWidget?.())
+      .catch(() => {});
   } catch(e) {}
 }
 
@@ -5542,6 +5651,116 @@ async function copyDiagnostics(btn) {
   }
 }
 
+// ── Restauration : le fichier vient de l'extérieur, rien n'est cru sur parole ──
+// Chaque valeur est relue et reconstruite. Mauvaise forme (statistiques qui
+// n'en sont pas…) : le fichier entier est refusé, avant toute écriture.
+// Contenu inconnu de cette version (programme, séance) : ignoré.
+const estObjet = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const estNombre = v => typeof v === 'number' && isFinite(v) && v >= 0;
+const estJour = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function lireListe(brut, garder) {
+  const liste = JSON.parse(brut);
+  if (!Array.isArray(liste)) throw new Error('liste attendue');
+  return JSON.stringify(liste.filter(garder));
+}
+const parmi = (...valeurs) => brut => (valeurs.includes(brut) ? brut : null);
+const nombreEntre = (min, max) => brut => {
+  const n = brut.trim() === '' ? NaN : Number(brut);
+  return n >= min && n <= max ? String(n) : null;
+};
+const marqueur = brut => (brut.length <= 40 ? brut : null);
+
+const LECTEURS_SAUVEGARDE = {
+  'serein-stats': brut => {
+    const s = JSON.parse(brut);
+    if (!estObjet(s)) throw new Error('statistiques illisibles');
+    const propre = { sessions: estNombre(s.sessions) ? s.sessions : 0, minutes: estNombre(s.minutes) ? s.minutes : 0 };
+    if (Array.isArray(s.jours)) propre.jours = s.jours.filter(estJour).sort().slice(-JOURS_CONSERVES);
+    if (estJour(s.lastDate)) propre.lastDate = s.lastDate;
+    return JSON.stringify(propre);
+  },
+  'serein-history': brut => lireListe(brut, e => estObjet(e) && typeof e.title === 'string' && estNombre(e.ts)),
+  'serein-feedback': brut => lireListe(brut, e => estObjet(e) && typeof e.rating === 'string' && estNombre(e.ts)),
+  'serein-mood-log': brut => lireListe(brut, e => estObjet(e) && typeof e.mood === 'string' && estNombre(e.ts)),
+  'serein-favoris': brut => lireListe(brut, id => typeof id === 'string' && !!findSessionById(id)),
+  'serein-program': brut => {
+    const e = JSON.parse(brut);
+    const p = estObjet(e) && findProgram(e.programId);
+    if (!p || !Number.isInteger(e.doneCount) || e.doneCount < 0) return null;
+    return JSON.stringify({ ...e, doneCount: Math.min(e.doneCount, p.days.length), lastDate: estJour(e.lastDate) ? e.lastDate : null });
+  },
+  // Titre, fichier et image viennent du catalogue, jamais du fichier importé.
+  'serein-resume': brut => {
+    const r = JSON.parse(brut);
+    const trouvee = estObjet(r) && estObjet(r.session) && findSessionById(r.session.id);
+    if (!trouvee || !estNombre(r.time) || !estNombre(r.total) || !estNombre(r.ts)) return null;
+    const { session, group } = trouvee;
+    const fem = r.session.voice === 'feminine' && session.fileFem;
+    const j = r.programDay;
+    const jourValide = estObjet(j) && findProgram(j.programId) && Number.isInteger(j.day) && j.sessionId === session.id;
+    return JSON.stringify({
+      session: {
+        id: session.id, title: session.title, parcours: group.name, duration: session.duration + ' min',
+        filename: fem ? session.fileFem : session.file, voice: fem ? 'feminine' : 'masculine', artwork: group.artwork
+      },
+      time: r.time, total: r.total, ts: r.ts,
+      programDay: jourValide ? { programId: j.programId, day: j.day, sessionId: j.sessionId } : null
+    });
+  },
+  'serein-theme': parmi('light', 'dark', 'auto'),
+  'serein-text-size': parmi('normal', 'large', 'xlarge'),
+  'serein-speed': brut => (SPEEDS.includes(Number(brut)) ? brut : null),
+  'serein-volume': nombreEntre(0, 1),
+  'serein-ambiance-volume': nombreEntre(0, 1),
+  'serein-ambiance-default': brut => (Object.keys(AMBIANCE_LABELS).includes(brut) ? brut : null),
+  'serein-bells': parmi('true', 'false'),
+  'serein-wifi-only': parmi('true', 'false'),
+  'serein-reminder-enabled': parmi('true', 'false'),
+  'serein-reminder-time': brut => (/^([01]\d|2[0-3]):[0-5]\d$/.test(brut) ? brut : null),
+  'serein-voice': parmi('masculine', 'feminine'),
+  'serein_seances_terminees': brut => (/^\d{1,6}$/.test(brut) ? brut : null),
+  'serein_invitation_don_vue': marqueur,
+  'serein-reminder-prompt-vue': marqueur,
+  'serein-store-review-demande': marqueur,
+  'serein-support-shown': marqueur,
+  'serein-onboarding-vu': marqueur,
+};
+
+// « Déjà proposé » : absents d'une vieille sauvegarde, ils sont gardés tels
+// quels, sinon la restauration resolliciterait (don, avis, rappel).
+const MARQUEURS_CONSERVES = [
+  'serein_invitation_don_vue', 'serein-reminder-prompt-vue', 'serein-store-review-demande',
+  'serein-support-shown', 'serein-onboarding-vu'
+];
+
+// Sauvegarde → { clé: valeur sûre, ou null si absente ou inconnue }. Lève une
+// erreur si le fichier est abîmé ; n'écrit rien.
+function lireSauvegarde(payload) {
+  if (!estObjet(payload) || payload.app !== 'serein' || !estObjet(payload.data)) throw new Error('pas une sauvegarde Serein');
+  const lu = {};
+  DATA_KEYS.forEach(k => {
+    const brut = Object.prototype.hasOwnProperty.call(payload.data, k) ? payload.data[k] : null;
+    if (brut !== null && typeof brut !== 'string') throw new Error('valeur inattendue');
+    lu[k] = brut === null ? null : LECTEURS_SAUVEGARDE[k](brut);
+  });
+  return lu;
+}
+
+// « Remplacer » : ce que la sauvegarde ne contient pas est effacé aussi, y
+// compris dans la copie native, qui le ressusciterait au prochain lancement.
+function appliquerSauvegarde(lu) {
+  DATA_KEYS.forEach(k => {
+    if (lu[k] !== null) localStorage.setItem(k, lu[k]);
+    else if (!MARQUEURS_CONSERVES.includes(k)) localStorage.removeItem(k);
+  });
+  // Restes de la pratique remplacée, absents des sauvegardes.
+  [FIN_EN_ATTENTE_KEY, REMINDER_REPORTE_KEY, STORE_REVIEW_A_DEMANDER_KEY].forEach(k => localStorage.removeItem(k));
+  clearSessionSnapshot();
+  NATIVE_MIRROR_KEYS.forEach(k => (lu[k] !== null ? mirrorToNative(k) : removeFromNative(k)));
+  publierEtatWidget();
+}
+
 function importData() {
   document.getElementById('import-file-input').click();
 }
@@ -5551,27 +5770,25 @@ function handleImportFile(input) {
   input.value = '';
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
+    let lu;
     try {
-      const payload = JSON.parse(reader.result);
-      if (!payload || payload.app !== 'serein' || !payload.data) {
-        alert('Ce fichier ne ressemble pas à une sauvegarde Serein.');
-        return;
-      }
-      if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-      DATA_KEYS.forEach(k => {
-        if (k in payload.data) localStorage.setItem(k, payload.data[k]);
-      });
-      NATIVE_MIRROR_KEYS.forEach(mirrorToNative); // resynchronise le miroir natif avec la sauvegarde importée
-      applyTheme();
-      applyTextSize();
-      loadSpeed();
-      loadStats();
-      loadPrefs();
-      alert('Données restaurées.');
+      lu = lireSauvegarde(JSON.parse(reader.result));
     } catch(e) {
-      alert('Fichier illisible : ' + e.message);
+      console.warn('[Serein sauvegarde]', e);
+      alert('Ce fichier n\'est pas une sauvegarde Serein, ou il est abîmé. Tes données n\'ont pas changé.');
+      return;
     }
+    if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
+    try {
+      appliquerSauvegarde(lu);
+    } catch(e) {
+      alert('La restauration n\'a pas pu aller au bout : ' + e.message);
+      return;
+    }
+    await synchroniserRappel();
+    alert('Données restaurées.');
+    location.reload(); // tous les écrans repartent des données restaurées
   };
   reader.readAsText(file);
 }

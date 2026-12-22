@@ -13,7 +13,8 @@ let W;
 test.before(async () => { W = await import(URL_WORKER); });
 
 const CLE_SECRETE = 'FAUSSE-CLE-SECRETE-DE-TEST';
-const ENV = { STRIPE_SECRET_KEY: CLE_SECRETE, STRIPE_PRODUCT_ID: 'prod_test123' };
+const LIMITEUR = { limit: async () => ({ success: true }) };
+const ENV = { STRIPE_SECRET_KEY: CLE_SECRETE, STRIPE_PRODUCT_ID: 'prod_test123', LIMITEUR };
 const ORIGINE_IOS = 'capacitor://localhost';
 
 const demandeValide = (extra = {}) => ({
@@ -217,10 +218,30 @@ test('configuration incomplète : clé absente ou produit mensuel absent', async
   const vraiConsole = console.error;
   console.error = () => {};
   try {
-    const sansCle = await W.default.fetch(requete('/don/ponctuel', demandeValide()), { STRIPE_PRODUCT_ID: 'prod_x' });
+    const sansCle = await W.default.fetch(requete('/don/ponctuel', demandeValide()), { STRIPE_PRODUCT_ID: 'prod_x', LIMITEUR });
     assert.strictEqual(sansCle.status, 500);
 
-    const sansProduit = await W.default.fetch(requete('/don/mensuel', demandeValide()), { STRIPE_SECRET_KEY: CLE_SECRETE });
+    const sansProduit = await W.default.fetch(requete('/don/mensuel', demandeValide()), { STRIPE_SECRET_KEY: CLE_SECRETE, LIMITEUR });
     assert.strictEqual(sansProduit.status, 502);
   } finally { faux.restaurer(); console.error = vraiConsole; }
+});
+
+test('sans limiteur de débit : aucun don préparé, aucun appel à Stripe', async () => {
+  const faux = installerFauxStripe();
+  const vraiConsole = console.error;
+  console.error = () => {};
+  try {
+    const rep = await W.default.fetch(requete('/don/ponctuel', demandeValide()), { ...ENV, LIMITEUR: undefined });
+    assert.strictEqual(rep.status, 503);
+    assert.strictEqual(faux.appels.length, 0);
+  } finally { faux.restaurer(); console.error = vraiConsole; }
+});
+
+test('corps démesuré : refusé sans être analysé ni transmis', async () => {
+  const faux = installerFauxStripe();
+  try {
+    const rep = await W.default.fetch(requete('/don/ponctuel', demandeValide({ bourrage: 'x'.repeat(5000) })), ENV);
+    assert.strictEqual(rep.status, 413);
+    assert.strictEqual(faux.appels.length, 0);
+  } finally { faux.restaurer(); }
 });
