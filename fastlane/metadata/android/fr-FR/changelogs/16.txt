@@ -1,0 +1,7 @@
+Nouveau : un widget d'écran d'accueil, et la séance « Sons & silence : laisser venir la nuit ».
+
+Interface plus sobre, fin de séance avec une seule question. Le soir, l'écran de fin s'assombrit et l'ambiance s'arrête seule. Le bouton lune éteint l'écran pendant l'écoute.
+
+Guide revu, minuteur plus lisible avec une seule cloche de fin.
+
+Corrections : plantage sur Android 7, notification de lecture, lecteur d'écran.

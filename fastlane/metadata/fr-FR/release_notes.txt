@@ -1,5 +1,11 @@
-Une interface plus sobre : des icônes au trait partout, un accueil plus court avec la respiration et le minuteur juste sous « Comment tu te sens ? », des cartes de séance plus compactes.
+Une nouvelle séance dans Sommeil : « Sons & silence : laisser venir la nuit ».
 
-La fin de séance est allégée : une seule question, et dans un programme, l'annonce du jour suivant.
+Une interface plus sobre : des icônes au trait partout, un accueil plus court avec la respiration et le minuteur juste sous « Comment tu te sens ? », et une fin de séance avec une seule question.
 
-Le thème clair est mieux soigné, VoiceOver et le clavier sont mieux pris en charge, et la grille d'Explorer s'affiche en entier sur iPhone.
+Le soir et la nuit, l'écran de fin s'assombrit, ne te demande rien, et l'ambiance s'arrête d'elle-même. Pendant l'écoute, le bouton lune éteint l'écran. Et en fin de séance, tu peux rester encore 5 minutes en silence.
+
+Le guide te propose la fiche à lire qui va avec ta séance, distingue la colère à chaud de celle qui rumine, et respecte toujours la durée choisie.
+
+Le minuteur affiche son cadran en haut de l'écran et ne sonne qu'une fois à la fin. Un minuteur arrêté en route compte dans ta pratique dès 2 minutes.
+
+« Réinitialiser ma progression » efface désormais toutes tes données de pratique. Et de nombreuses corrections : VoiceOver, thème clair, iPhone SE, grille d'Explorer.
